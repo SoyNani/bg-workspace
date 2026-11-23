@@ -30,10 +30,11 @@ Una célula agrupa los repos de un producto o app: uno solo o varios (por ejempl
 | `legacy/ApiBaguer` | back | ASP.NET MVC 5 + Web API 2, .NET Framework 4.6.1 | API de la app legacy | `dev` | Sí |
 | `flutter/MobileBaguer` | front | Flutter, Dart ^3.7.2 | Migración de la app legacy a Flutter | `dev` | Sí |
 | `flutter/ConnectionAPI` | back | ASP.NET Core, .NET 8 | API de la app Flutter | `dev` | Sí |
+| `quac/app-quac-v2` | front | Flutter 3.38.9 (fvm), Dart ^3.10 | App QUAC v2 para clientes de crédito | `develop` | Sí |
 
 Una ficha por célula, máximo 12 líneas. La crea o actualiza `/doc-contexto {celula}`; lo no verificado queda `POR CONFIRMAR`.
 
-Las dos células tienen funcionalidades similares: `flutter` es la migración de `legacy`. Antes de cambiar una funcionalidad, revisar si también existe en la otra célula.
+`legacy` y `flutter` tienen funcionalidades similares: `flutter` es la migración de `legacy`. Antes de cambiar una funcionalidad, revisar si también existe en la otra célula. `quac` es otro producto (clientes de crédito) con su propio backend.
 
 ### `legacy`
 
@@ -57,6 +58,16 @@ Las dos células tienen funcionalidades similares: `flutter` es la migración de
 - **Interfaz:** Material, solo tema oscuro, fuente Poppins, paleta `AppColors`. Se valida en anchos de teléfono.
 - **Infraestructura:** `ConnectionAPI` publica `linux-x64` al servidor `192.168.31.108` con los servicios `connectionapi` (puerto 5015) y `connectionapi-dev` (5016). También hay guía de IIS; cuál está vigente: POR CONFIRMAR.
 - **Trampa:** el `.gitignore` de `MobileBaguer` ignora `AGENTS.md` (línea 81): no llega a los worktrees. Leerlo siempre desde `repos/flutter/MobileBaguer/AGENTS.md`.
+
+### `quac`
+
+- **Qué es:** app móvil QUAC v2 para clientes con crédito QUAC (pagar cuotas, cartera, cupo, Status QUAC, paz y salvo). Reemplaza la app legacy `app-qac`. Proyecto **AQ**, REQ `AQ-###`.
+- **Repos:** `app-quac-v2` (Android e iOS, `app_quac_v2` v4.0.1+59; features auth, registro, cartera, cupo, pagos, transacciones, documentos, notificaciones y otras). Su backend `api-quac-v2` no está en este workspace.
+- **Arquitectura:** feature-first con Riverpod 2 (providers manuales por feature), go_router y Dio con interceptores (trace ID por request). Modelos sin codegen (ADR-014: cada dependencia entra con el REQ que la usa). Detalle en `docs/arquitectura.md` del repo.
+- **Consume:** `api-quac-v2` (`api.porcuotas.app`; pruebas `testapi-v2.porcuotas.app`), que delega pagos a `api-pagos-quac`. También Sentry, OneSignal y Mercado Pago. Configuración por `--dart-define-from-file=env.json` (plantilla `env.example.json`).
+- **Pruebas y CI:** ~130 archivos de prueba; GitHub Actions (`ci.yml`) corre format, `flutter analyze`, `custom_lint` y `flutter test`.
+- **Trampa:** el `README.md` dice Flutter 3.27, pero `pubspec.yaml`, `.fvmrc` y el CI usan 3.38.9. Usar siempre `fvm flutter`. Ramas: `develop` (por defecto), `main`, `release/*`.
+- **Pendiente:** no tiene `AGENTS.md` propio; crearlo con `/doc-contexto quac/app-quac-v2` antes del primer REQ.
 
 ## Arquitectura general
 
