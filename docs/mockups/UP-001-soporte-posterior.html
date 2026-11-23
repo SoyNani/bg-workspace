@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soporte posterior · prototipo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* AppColors (lib/core/config/theme/app_colors.dart) */
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--on:#EEF2F6;--brand:#A1FF0A;--b300:#86D408;--b25:#203302;--n200:#E3E8EF;--n300:#CDD5DF;--n400:#9AA4B2;--n500:#697586;--n600:#4B5565;--n700:#364152;--n800:#202939;--d400:#FF3E38;--d500:#D4342F;--ok400:#03A85D;--ok600:#02723E;--w400:#FFBA3A;--green:#4CAF50;--orange:#FF9800;--sch:#2A3B4B}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal;font-style:normal;display:inline-block}
+.phone{width:390px;height:800px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.sw{padding:6px 10px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:12px;text-align:left}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:20px;padding:6px 12px;font-size:12px;font-weight:600}
+.obtn{height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;border:1px solid}
+.inp{background:var(--ds);border:1px solid var(--n700);border-radius:12px}
+.bg-sheet{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--ds);border-radius:22px 22px 0 0;z-index:21;max-height:88%;display:flex;flex-direction:column}
+.handle{width:40px;height:4px;border-radius:2px;background:var(--n600);margin:10px auto 0}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;z-index:40;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.snack{position:absolute;left:0;right:0;bottom:0;background:var(--d500);padding:14px 16px;font-size:14px;z-index:40}
+.dlg{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:30;display:flex;align-items:center;justify-content:center;padding:24px}
+@keyframes pulse2{0%,100%{opacity:.3}50%{opacity:1}} .shimmer{animation:pulse2 1.5s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}} .spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+.tab{flex:1;text-align:center;padding:10px 0;font-size:14px;font-weight:600;color:var(--n400);border-bottom:2px solid transparent}
+.tab.on{color:var(--brand);border-color:var(--brand)}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+
+<div class="w-80">
+  <h1 class="text-lg font-semibold mb-1">Gestión de permisos · Soporte posterior</h1>
+  <p class="text-sm text-slate-400 mb-4">El jefe inmediato adjunta el soporte de un permiso de su empleado después de que el permiso se creó (por ejemplo, la constancia de una cita médica que llega días después).</p>
+
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Variante de entrada a Soportes</p>
+  <div class="flex gap-2 mb-4" id="swVar"></div>
+
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Perfil del usuario</p>
+  <div class="flex flex-col gap-2 mb-4" id="swPerfil"></div>
+
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Pantalla y estado</p>
+  <div class="flex flex-col gap-1" id="swEstado"></div>
+
+  <div class="text-xs text-slate-400 mt-6 leading-relaxed">
+    <p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+    <p>· Solo quien tiene el submódulo de jefe inmediato ve la sección Soportes y el botón «Adjuntar soporte». Quien entra solo como Nómina ve la pantalla como hoy.</p>
+    <p class="mt-1">· En Soportes, el jefe busca al empleado por NIT y ve su historial de permisos.</p>
+    <p class="mt-1">· «Falta soporte» y el botón «Adjuntar soporte» salen solo en los permisos que el sistema marca como pendientes de soporte posterior. La app no decide cuáles.</p>
+    <p class="mt-1">· En la lista «Por aprobar», la tarjeta de un permiso sin soporte también muestra «Adjuntar soporte», que abre la misma hoja.</p>
+    <p class="mt-1">· El archivo puede ser una foto de cámara, una foto de galería o un PDF de hasta 5 MB. La descripción es opcional.</p>
+    <p class="mt-1">· Antes de enviar se confirma. Al terminar, el permiso pasa a «Soporte enviado».</p>
+    <p class="mt-1">· En «Ver soportes», el jefe puede eliminar los soportes posteriores que adjuntó él. Si el sistema no lo permite (por ejemplo, porque ya fue revisado), se muestra su mensaje.</p>
+    <p class="mt-1">· Aceptar o rechazar soportes es del perfil auditor y no está en este flujo.</p>
+    <p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+    <p>Encabezado y buscador, tarjeta de permiso, botón «Solicitar», hoja «Soportes del permiso», buscador por NIT y tarjeta del empleado de Solicitud de permisos, historial en línea de tiempo, selector de adjuntos y hoja de confirmación.</p>
+  </div>
+</div>
+
+<div class="phone" id="ph"></div>
+
+<script>
+const S={variante:'A',perfil:'PERMISO',estado:'lista'};
+const ESTADOS=[
+ ['lista','Por aprobar · tarjeta sin soporte'],
+ ['sop_inicio','Soportes · sin buscar'],
+ ['sop_buscando','Soportes · buscando'],
+ ['sop_noexiste','Soportes · NIT no encontrado'],
+ ['sop_error','Soportes · error al cargar historial'],
+ ['sop_vacio','Soportes · empleado sin permisos'],
+ ['sop_historial','Soportes · historial del empleado'],
+ ['adj_vacio','Adjuntar · hoja sin archivo'],
+ ['adj_opciones','Adjuntar · elegir tipo de archivo'],
+ ['adj_pesado','Adjuntar · PDF de más de 5 MB'],
+ ['adj_listo','Adjuntar · archivo elegido'],
+ ['adj_confirmar','Adjuntar · confirmar'],
+ ['adj_enviando','Adjuntar · enviando'],
+ ['adj_error','Adjuntar · error del sistema'],
+ ['adj_exito','Adjuntar · enviado con éxito'],
+ ['ver_carga','Ver soportes · cargando'],
+ ['ver_lista','Ver soportes · lista'],
+ ['ver_eliminar','Ver soportes · confirmar eliminar'],
+ ['ver_eliminado','Ver soportes · eliminado'],
+ ['ver_vacio','Ver soportes · sin soportes'],
+];
+const EMP={nombre:'Juan Camilo Restrepo Gómez',codigo:'E-1042',nit:'1036654321',centro:'Tienda Oviedo'};
+const HIST=[
+ {dia:'05',mes:'NOV',motivo:'CITA MEDICA',estado:'Aprobado',per:'5 Noviembre del 2026',hora:'07:00 – 11:00',sol:'03/11/2026',sop:'falta'},
+ {dia:'28',mes:'OCT',motivo:'CITA CON ESPECIALISTA',estado:'Aprobado',per:'28 Octubre del 2026',hora:'14:00 – 17:30',sol:'24/10/2026',sop:'tiene'},
+ {dia:'22',mes:'OCT',motivo:'CAPACITACIÓN LABORAL',estado:'Pendiente',per:'22 Octubre del 2026 – 23 Octubre del 2026',hora:'08:00 – 17:00',sol:'15/10/2026',sop:'no'},
+ {dia:'30',mes:'SEP',motivo:'LICENCIA NO REMUNERADA',estado:'Rechazado',per:'30 Septiembre del 2026',hora:'07:15 – 17:15',sol:'22/09/2026',sop:'no'},
+];
+const esJefe=()=>S.perfil==='PERMISO';
+
+function sw(){
+  const mk=(id,arr,key)=>{document.getElementById(id).innerHTML=arr.map(([k,l])=>`<button class="sw ${S[key]===k?'on':''}" onclick="S.${key}='${k}';draw()">${l}</button>`).join('')};
+  mk('swVar',[['A','A · Pestañas (aprobada)'],['B','B · Ícono en la barra (descartada)']],'variante');
+  mk('swPerfil',[['PERMISO','Jefe inmediato (PERMISO)'],['PERM_NOM','Solo Nómina (PERM_NOM)']],'perfil');
+  mk('swEstado',ESTADOS,'estado');
+}
+
+/* ---------- Chrome ---------- */
+function appBar(titulo,acciones=''){
+  return `<div class="flex items-center px-2 h-14 shrink-0">
+    <span class="mi text-2xl p-2">arrow_back</span>
+    <div class="flex-1 text-center text-[20px] font-bold">${titulo}</div>
+    <div class="w-10 flex justify-center">${acciones}</div></div>`;
+}
+function tabs(on){
+  return `<div class="flex px-4 shrink-0" style="border-bottom:1px solid rgba(238,242,246,.12)">
+    <div class="tab ${on==='lista'?'on':''}">Por aprobar</div><div class="tab ${on==='sop'?'on':''}">Soportes</div></div>`;
+}
+function header(){
+  return `<div class="shrink-0" style="background:var(--ds);border-radius:0 0 20px 20px;padding:16px 16px 20px;box-shadow:0 4px 10px rgba(0,0,0,.2)">
+    <div class="flex items-center gap-3" style="background:rgba(42,59,75,.5);border:1px solid rgba(238,242,246,.1);border-radius:16px;padding:14px 16px">
+      <span class="mi text-[20px]" style="color:rgba(255,255,255,.5)">search</span>
+      <span class="text-sm" style="color:rgba(255,255,255,.4)">Buscar empleado...</span></div></div>
+    <div style="height:1px;background:rgba(238,242,246,.12)"></div>`;
+}
+function fab(){return `<div class="absolute right-4 bottom-5 z-10 flex items-center gap-2 px-5 h-14 rounded-2xl shadow-lg" style="background:var(--brand);color:var(--n700)"><span class="mi text-2xl">add</span><span class="font-semibold text-sm">Solicitar</span></div>`}
+
+/* ---------- Tarjeta de permiso (permiso_card_widget) ---------- */
+function tarjeta(){
+  const paso=(t,u,est,c,ic,ult)=>`<div class="flex gap-3">
+    <div class="flex flex-col items-center"><div class="w-8 h-8 rounded-full flex items-center justify-center" style="background:${c}33;border:2px solid ${c};color:${c}"><span class="mi text-base">${ic}</span></div>${ult?'':`<div style="width:2px;height:30px;background:${c}4d"></div>`}</div>
+    <div>${u?`<div class="text-[10px] font-medium" style="color:rgba(255,255,255,.5)">${u}</div>`:''}<div class="text-[13px] font-semibold">${t}</div><div class="text-[11px] font-medium" style="color:${c}">${est}</div></div></div>`;
+  const adj=esJefe();
+  return `<div style="margin:40px 16px 24px" class="relative">
+   <div class="absolute left-1/2 -translate-x-1/2 top-0 z-10 w-[100px] h-[100px] rounded-full flex items-center justify-center" style="border:4px solid var(--ds);background:#25351f;box-shadow:0 4px 8px rgba(0,0,0,.2)"><span class="mi text-[40px]" style="color:var(--brand)">person</span></div>
+   <div style="margin-top:50px;border-radius:20px;background:linear-gradient(180deg,var(--ds),rgba(27,43,58,.8));padding:60px 20px 20px;box-shadow:0 8px 16px rgba(0,0,0,.35)" class="flex flex-col gap-4 items-stretch">
+    <div class="text-center"><div class="font-bold">${EMP.nombre}</div><div class="text-xs font-medium" style="color:rgba(255,255,255,.6)">NIT: ${EMP.nit}</div></div>
+    <div class="flex flex-wrap gap-2 justify-center p-4 rounded-xl" style="background:rgba(27,43,58,.5);border:1px solid rgba(238,242,246,.2)">
+      <span class="pill" style="background:#A1FF0A1a;border:1px solid #A1FF0A4d;color:var(--brand)"><span class="mi text-base">business</span>${EMP.centro}</span>
+      <span class="pill" style="background:#86D4081a;border:1px solid #86D4084d;color:var(--b300)"><span class="mi text-base">info_outline</span>3 solicitudes</span></div>
+    <div class="p-5 rounded-2xl" style="border:1.5px solid #A1FF0A33">
+      <div class="text-center"><span class="inline-block px-3 py-2 rounded-[20px] text-sm font-bold" style="background:var(--brand);color:var(--n800);box-shadow:0 0 8px #A1FF0A4d">CITA MEDICA</span></div>
+      <div class="flex justify-between mt-5">
+        <div><div class="text-xs font-bold" style="color:#78F57C">DESDE</div><div class="text-sm">12/11/2026</div><div class="text-sm font-bold">07:00 AM</div></div>
+        <div class="text-right"><div class="text-xs font-bold" style="color:#FF5043">HASTA</div><div class="text-sm">12/11/2026</div><div class="text-sm font-bold">11:00 AM</div></div></div>
+      <div class="my-4" style="height:1px;background:rgba(238,242,246,.12)"></div>
+      <div class="flex justify-between items-center"><span class="text-sm font-medium">Duración total</span><span class="px-3 py-1.5 rounded-[20px] text-sm font-bold" style="background:rgba(0,0,0,.6)">4 hrs</span></div>
+    </div>
+    <div class="p-4 rounded-2xl" style="background:rgba(27,43,58,.3);border:1px solid rgba(238,242,246,.2)">
+      <div class="flex items-center gap-2 mb-4"><span class="mi text-lg" style="color:var(--brand)">approval</span><span class="text-sm font-bold" style="color:var(--brand)">Timeline de Aprobación</span></div>
+      ${paso('Jefe Directo','','Pendiente','#FF9800','schedule')}
+      ${paso('Jefe Superior','','Sin aprobar','#9AA4B2','radio_button_unchecked')}
+      ${paso('Recursos Humanos','','Sin aprobar','#9AA4B2','radio_button_unchecked')}
+      ${paso('Gerencia','','Sin aprobar','#9AA4B2','radio_button_unchecked',true)}
+    </div>
+    <div class="grid grid-cols-3 gap-2">
+      <div class="obtn" style="border-color:#A1FF0A80;color:var(--brand)"><span class="mi text-base">bar_chart</span>Estadísticas</div>
+      <div class="obtn" style="border-color:#9AA4B280;color:var(--n400)"><span class="mi text-base">message</span>Mensajes</div>
+      <div class="obtn" style="border-color:#86D40880;color:var(--b300)"><span class="mi text-base">beach_access</span>Vacaciones</div></div>
+    <div class="grid grid-cols-2 gap-3">
+      <div class="obtn" style="border-color:var(--d400);color:var(--d400)"><span class="mi text-base">close</span>Rechazar</div>
+      <div class="obtn font-bold" style="background:var(--green);border-color:var(--green)"><span class="mi text-base">check</span>Aprobar</div></div>
+    <div class="grid ${adj?'grid-cols-2 gap-2':'grid-cols-1'}">
+      <div class="obtn" style="border-color:var(--brand);color:var(--brand)"><span class="mi text-base">attach_file</span>Ver soportes</div>
+      ${adj?`<div class="obtn font-semibold" style="background:var(--brand);border-color:var(--brand);color:var(--n800)"><span class="mi text-base">upload_file</span>Adjuntar soporte</div>`:''}
+    </div>
+    ${adj?`<div class="text-[11px] text-center -mt-2" style="color:var(--n400)">Nuevo: solo cuando el permiso no tiene soporte</div>`:''}
+   </div></div>`;
+}
+
+/* ---------- Soportes (búsqueda por NIT + historial) ---------- */
+function nitField(buscando){
+  return `<div class="flex gap-2.5 items-center">
+    <div class="inp flex-1 flex items-center gap-2 px-3 h-14"><span class="mi text-xl" style="color:var(--n400)">badge</span><span class="text-[15px] ${S.estado==='sop_inicio'?'':'text-white'}" style="${S.estado==='sop_inicio'?'color:var(--n500)':''}">${S.estado==='sop_inicio'?'NIT del empleado':(S.estado==='sop_noexiste'?'1036000000':EMP.nit)}</span></div>
+    <div class="h-14 px-[18px] rounded-xl flex items-center font-semibold" style="background:var(--b300);color:#02562F">${buscando?'<span class="spin" style="color:var(--brand)"></span>':'Buscar'}</div></div>`;
+}
+function empCard(){
+  return `<div class="flex items-center gap-3.5 p-3.5 rounded-2xl mt-4" style="background:var(--ds);border:1px solid #A1FF0A59">
+    <div class="w-[60px] h-[60px] rounded-full flex items-center justify-center shrink-0" style="background:var(--n700);border:2px solid var(--brand)"><span class="mi text-[33px]" style="color:var(--n400)">person_outline</span></div>
+    <div><div class="text-[15px] font-bold leading-tight">${EMP.nombre}</div><div class="text-[12.5px] mt-1" style="color:var(--n400)">Código <span class="text-white">${EMP.codigo}</span>  ·  NIT <span class="text-white">${EMP.nit}</span></div></div></div>`;
+}
+function colorEstado(e){e=e.toLowerCase();return e.includes('aprob')?'#A1FF0A':(e.includes('rechaz')?'#FF3E38':(e.includes('pend')?'#FFBA3A':'#CDD5DF'))}
+function itemHist(h,i,enviado){
+  const c=colorEstado(h.estado);
+  const sop=(i===0&&enviado)?'enviado':h.sop;
+  let pie='';
+  if(sop==='falta'&&esJefe()) pie=`<div class="mt-2.5 flex items-center justify-between gap-2">
+      <span class="pill" style="padding:3px 8px;font-size:11px;background:#FFBA3A26;color:var(--w400)"><span class="mi text-sm">schedule</span>Falta soporte</span>
+      <span class="flex items-center gap-1 px-3 h-8 rounded-lg text-xs font-semibold" style="background:var(--brand);color:var(--n800)"><span class="mi text-base">upload_file</span>Adjuntar soporte</span></div>`;
+  if(sop==='tiene'||sop==='enviado') pie=`<div class="mt-2.5 flex items-center justify-between gap-2">
+      <span class="pill" style="padding:3px 8px;font-size:11px;background:#A1FF0A26;color:var(--brand)"><span class="mi text-sm">check_circle</span>${sop==='enviado'?'Soporte enviado':'Con soporte'}</span>
+      <span class="flex items-center gap-1 px-3 h-8 rounded-lg text-xs" style="border:1px solid var(--brand);color:var(--brand)"><span class="mi text-base">attach_file</span>Ver soportes</span></div>`;
+  return `<div class="flex">
+    <div class="w-[46px] shrink-0 text-center pt-1"><div class="text-[22px] font-bold leading-none">${h.dia}</div><div class="text-[11px] font-semibold tracking-wider" style="color:var(--n400)">${h.mes}</div></div>
+    <div class="w-6 shrink-0 flex flex-col items-center"><div class="w-3 h-3 rounded-full mt-2" style="background:${c};border:2px solid var(--dp)"></div><div class="flex-1" style="width:2px;background:var(--n700)"></div></div>
+    <div class="flex-1 mb-3 p-3 rounded-xl" style="background:var(--ds);border:1px solid ${sop==='falta'&&esJefe()?'#FFBA3A66':'var(--n700)'}">
+      <div class="flex justify-between gap-2 items-start"><span class="text-[13px] font-semibold">${h.motivo}</span><span class="text-[11px] font-semibold px-2 py-[3px] rounded-[20px] shrink-0" style="background:${c}26;color:${c}">${h.estado}</span></div>
+      <div class="text-xs mt-1.5" style="color:var(--n300)">${h.per}<br>${h.hora}</div>
+      <div class="text-[11px] mt-1" style="color:var(--n400)">Solicitado el ${h.sol}</div>${pie}</div></div>`;
+}
+function soportesBody(){
+  const e=S.estado;
+  const enviado=['adj_exito','ver_carga','ver_lista','ver_eliminar','ver_eliminado','ver_vacio'].includes(e);
+  let h=`<div class="px-4 pt-4"><div class="flex items-center gap-2 pb-2.5"><span class="mi text-xl" style="color:var(--brand)">person_search</span><span class="text-[15px] font-bold">Empleado</span></div>${nitField(e==='sop_buscando')}`;
+  if(e==='sop_inicio') h+=`<div class="text-center mt-16 px-6"><span class="mi text-[64px]" style="color:var(--n600)">upload_file</span><div class="font-semibold mt-3">Adjunta soportes después</div><div class="text-[13px] mt-1" style="color:var(--n400)">Busca al empleado por su NIT para ver sus permisos y adjuntar el soporte que falte.</div></div>`;
+  else if(e==='sop_buscando') h+=`<div class="shimmer mt-4 h-[90px] rounded-2xl" style="background:rgba(54,65,82,.6)"></div>${[1,2,3].map(()=>`<div class="shimmer mt-3 ml-[70px] h-[84px] rounded-xl" style="background:rgba(54,65,82,.6)"></div>`).join('')}`;
+  else if(e==='sop_noexiste') h+=`<div class="text-xs mt-1.5 ml-1" style="color:var(--d400)">No encontramos un empleado activo con ese NIT.</div>`;
+  else if(e==='sop_error') h+=empCard()+`<div class="text-center mt-12"><div class="text-[13px]" style="color:var(--n300)">No fue posible cargar el historial de permisos.</div><div class="mt-2 text-sm font-semibold" style="color:var(--brand)">Reintentar</div></div>`;
+  else if(e==='sop_vacio') h+=empCard()+`<div class="text-center mt-12 px-6 text-[13px]" style="color:var(--n300)">Este empleado no tiene permisos registrados en los últimos 15 días.</div>`;
+  else { h+=empCard()+`<div class="flex items-center gap-2 pt-5 pb-2.5"><span class="mi text-xl" style="color:var(--brand)">history</span><span class="text-[15px] font-bold">Permisos de los últimos 15 días</span></div>`+HIST.map((x,i)=>itemHist(x,i,enviado)).join(''); }
+  return h+`<div class="h-6"></div></div>`;
+}
+
+/* ---------- Hoja Adjuntar soporte ---------- */
+function filaConf(l,v){return `<div class="flex justify-between gap-3 py-1"><span class="w-[90px] shrink-0 text-[13px] font-semibold" style="color:var(--n200)">${l}</span><span class="text-[13px] text-right">${v}</span></div>`}
+function hojaAdjuntar(){
+  const e=S.estado;
+  if(['adj_confirmar','adj_enviando','adj_error'].includes(e)){
+    return `<div class="bg-sheet"></div><div class="sheet"><div class="handle"></div><div class="px-5 pt-3.5 pb-4 sc">
+      <div class="text-[17px] font-bold">Confirmar soporte</div>
+      <div class="flex items-center gap-3 p-3 rounded-2xl mt-3.5" style="background:var(--ds);border:1px solid #A1FF0A59"><div class="w-11 h-11 rounded-full flex items-center justify-center" style="background:var(--n700);border:2px solid var(--brand)"><span class="mi text-2xl" style="color:var(--n400)">person_outline</span></div><div><div class="text-sm font-bold">${EMP.nombre}</div><div class="text-xs" style="color:var(--n400)">NIT <span class="text-white">${EMP.nit}</span></div></div></div>
+      <div class="mt-4">${filaConf('Permiso','CITA MEDICA')}${filaConf('Fecha','05/11/2026')}${filaConf('Horario','07:00 AM – 11:00 AM')}${filaConf('Soporte','PDF adjunto · constancia_cita.pdf')}</div>
+      <div class="text-[13px] font-semibold mt-1" style="color:var(--n200)">Descripción</div><div class="text-[13px]" style="color:var(--n300)">Constancia de asistencia a la cita médica en la EPS.</div>
+      <div class="flex gap-2.5 mt-5"><div class="flex-1 h-12 rounded-xl flex items-center justify-center text-sm" style="border:1px solid var(--n600);color:var(--n300)">Editar</div>
+      <div class="flex-1 h-12 rounded-xl flex items-center justify-center font-bold text-sm" style="background:var(--brand);color:var(--b25)">${e==='adj_enviando'?'<span class="spin"></span>':'Confirmar'}</div></div></div></div>`;
+  }
+  const listo=['adj_listo'].includes(e);
+  let h=`<div class="bg-sheet"></div><div class="sheet"><div class="handle"></div>
+   <div class="flex items-center px-5 pt-2 pb-2"><span class="mi text-[22px]" style="color:var(--brand)">upload_file</span><span class="ml-2.5 font-bold flex-1">Adjuntar soporte</span><span class="mi text-2xl" style="color:var(--n300)">close</span></div>
+   <div style="height:1px;background:var(--n700)"></div>
+   <div class="px-5 pt-4 pb-5 sc">
+    <div class="p-3 rounded-xl" style="background:var(--dp);border:1px solid var(--n700)">
+      <div class="flex justify-between"><span class="text-[13px] font-semibold">CITA MEDICA</span><span class="text-[11px] font-semibold px-2 py-[3px] rounded-[20px]" style="background:#A1FF0A26;color:var(--brand)">Aprobado</span></div>
+      <div class="text-xs mt-1" style="color:var(--n300)">${EMP.nombre}<br>5 Noviembre del 2026 · 07:00 – 11:00</div></div>
+    <div class="flex items-center gap-2 pt-5 pb-2.5"><span class="mi text-xl" style="color:var(--brand)">attach_file</span><span class="text-[15px] font-bold">Soporte</span></div>
+    <div class="flex items-center gap-3 px-3 py-2 rounded-xl min-h-[56px]" style="background:var(--ds);border:1px solid ${e==='adj_vacio'?'var(--n700)':'var(--n700)'}">
+      <div class="flex-1"><div class="text-[11px]" style="color:var(--n400)">Soporte (obligatorio)</div><div class="text-sm ${listo?'font-medium':''}" style="color:${listo?'#fff':'var(--n500)'}">${listo?'PDF adjunto · constancia_cita.pdf':'Adjunta una foto o un PDF'}</div></div>
+      <span class="mi text-xl" style="color:var(--n400)">${listo?'swap_horiz':'attach_file'}</span></div>
+    <div class="flex items-center gap-2 pt-5 pb-2.5"><span class="mi text-xl" style="color:var(--brand)">notes</span><span class="text-[15px] font-bold">Descripción</span><span class="text-xs" style="color:var(--n400)">(opcional)</span></div>
+    <div class="rounded-xl px-3 py-3 min-h-[84px] text-sm" style="background:var(--ds);border:1px solid var(--n700);color:${listo?'#fff':'var(--n500)'}">${listo?'Constancia de asistencia a la cita médica en la EPS.':'Ej.: constancia de la cita entregada por el empleado'}</div>
+    <div class="text-right text-[11px] mt-1" style="color:var(--n400)">${listo?'52':'0'}/200</div>
+    <div class="h-12 rounded-xl flex items-center justify-center font-bold text-sm mt-4" style="${listo?'background:var(--brand);color:var(--b25)':'background:var(--n700);color:var(--n500)'}">Adjuntar soporte</div>
+   </div></div>`;
+  if(e==='adj_opciones') h+=`<div class="bg-sheet" style="z-index:22"></div><div class="sheet" style="z-index:23"><div class="handle" style="margin-bottom:8px"></div>
+    ${[['photo_camera','Tomar foto'],['photo_library','Elegir de la galería'],['picture_as_pdf','Adjuntar PDF']].map(([i,t])=>`<div class="flex items-center gap-8 px-6 h-14"><span class="mi text-2xl" style="color:var(--brand)">${i}</span><span class="text-sm">${t}</span></div>`).join('')}<div class="h-4"></div></div>`;
+  if(e==='adj_pesado') h+=`<div class="snack">El PDF no puede superar los 5 MB.</div>`;
+  return h;
+}
+
+/* ---------- Hoja Ver soportes (soportes_bottom_sheet) ---------- */
+function hojaVer(){
+  const e=S.estado;
+  const item=(ic,desc,fecha,usr,propio)=>`<div class="mx-4 my-1.5 p-3.5 rounded-xl" style="background:rgba(42,59,75,.5);border:1px solid rgba(238,242,246,.15)">
+     <div class="flex items-center gap-2"><span class="mi text-xl" style="color:var(--brand)">${ic}</span><span class="text-sm font-semibold flex-1">${desc}</span>${propio?`<span class="text-[10px] font-semibold px-2 py-0.5 rounded-[20px]" style="background:#FFBA3A26;color:var(--w400)">Posterior</span>`:''}</div>
+     <div class="flex items-center gap-3 mt-2 text-xs" style="color:var(--n300)"><span class="flex items-center gap-1"><span class="mi text-sm">calendar_today</span>${fecha}</span><span class="flex items-center gap-1"><span class="mi text-sm">person_outline</span>${usr}</span></div>
+     <div class="flex gap-2 mt-2.5"><div class="flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[13px]" style="background:#A1FF0A26;color:var(--brand)"><span class="mi text-base">${ic==='picture_as_pdf'?'open_in_new':'zoom_in'}</span>${ic==='picture_as_pdf'?'Abrir archivo':'Ver imagen'}</div>
+     ${propio&&esJefe()?`<div class="h-9 px-3 rounded-lg flex items-center justify-center gap-1 text-[13px]" style="border:1px solid var(--d400);color:var(--d400)"><span class="mi text-base">delete_outline</span>Eliminar</div>`:''}</div></div>`;
+  let body='';
+  if(e==='ver_carga') body=`<div class="flex justify-center py-16"><span class="spin" style="color:var(--brand);width:32px;height:32px;border-width:3px"></span></div>`;
+  else if(e==='ver_vacio'||e==='ver_eliminado') body=`<div class="text-center py-12"><span class="mi text-[64px]" style="color:var(--n500)">folder_open</span><div class="font-bold mt-2">Sin soportes</div><div class="text-sm mt-1" style="color:var(--n400)">Este permiso no tiene soportes adjuntos.</div></div>`;
+  else body=item('picture_as_pdf','Constancia de asistencia a la cita médica en la EPS.','11/11/2026 09:42','jefe.oviedo',true);
+  let h=`<div class="bg-sheet"></div><div class="sheet" style="min-height:50%"><div class="handle" style="margin-bottom:8px"></div>
+    <div class="flex items-center px-5 py-2"><span class="mi text-[22px]" style="color:var(--brand)">attach_file</span><span class="ml-2.5 font-bold flex-1">Soportes del permiso</span><span class="mi text-2xl" style="color:var(--n300)">close</span></div>
+    <div style="height:1px;background:rgba(238,242,246,.12)"></div><div class="sc py-2">${body}</div></div>`;
+  if(e==='ver_eliminar') h+=`<div class="dlg"><div class="w-full rounded-2xl p-5" style="background:var(--ds)">
+     <div class="flex items-center gap-3"><div class="p-2 rounded-lg" style="background:#FF3E3826"><span class="mi text-2xl" style="color:var(--d400)">delete_outline</span></div><div class="text-lg font-bold">Eliminar soporte</div></div>
+     <div class="mt-4 text-base">¿Eliminar el soporte «Constancia de asistencia a la cita médica en la EPS.»? El permiso vuelve a quedar con soporte pendiente.</div>
+     <div class="flex justify-end gap-2 mt-5"><span class="px-4 py-2 text-sm font-medium" style="color:rgba(238,242,246,.6)">Cancelar</span><span class="px-4 py-2 rounded-lg text-sm font-bold" style="background:var(--d400)">Eliminar</span></div></div></div>`;
+  return h;
+}
+
+function toast(ok,titulo,msg){
+  return `<div class="toast" style="background:${ok?'var(--ok600)':'var(--d500)'}"><span class="mi text-[28px]" style="color:${ok?'#fff':'#FFE5E5'}">${ok?'check_circle':'error_outline'}</span><div><div class="text-[15px] font-semibold">${titulo}</div><div class="text-sm">${msg}</div></div></div>`;
+}
+
+function draw(){
+  sw();
+  let e=S.estado;
+  // Sin PERMISO: no hay sección Soportes ni adjuntar; se muestra la lista como hoy.
+  const enSop=e!=='lista';
+  if(!esJefe() && enSop) e='lista';
+  let h='';
+  const barIcon=esJefe()&&S.variante==='B'?`<span class="mi text-2xl" style="color:${enSop?'var(--brand)':'#fff'}">upload_file</span>`:'';
+  if(!enSop||!esJefe()){
+    h+=appBar('Permisos de Nómina',barIcon);
+    if(esJefe()&&S.variante==='A') h+=tabs('lista');
+    h+=header()+`<div class="flex-1 sc">${tarjeta()}<div class="h-20"></div></div>`+fab();
+    if(!esJefe()&&enSop) h+=`<div class="absolute top-16 left-4 right-4 z-30 rounded-xl p-3 text-xs" style="background:#2b3a55;border:1px solid #7aa2ff">Este perfil no ve la sección Soportes ni el botón «Adjuntar soporte». Cambia a «Jefe inmediato» para ver el estado elegido.</div>`;
+  } else {
+    if(S.variante==='A'){ h+=appBar('Permisos de Nómina')+tabs('sop'); }
+    else { h+=appBar('Soportes de permisos'); }
+    h+=`<div class="flex-1 sc">${soportesBody()}</div>`;
+    if(S.variante==='A') h+=fab();
+    if(e.startsWith('adj_')&&e!=='adj_exito') h+=hojaAdjuntar();
+    if(e.startsWith('ver_')) h+=hojaVer();
+    if(e==='adj_exito') h+=toast(true,'Éxito','El soporte quedó adjunto al permiso de Juan Camilo.');
+    if(e==='adj_error') h+=toast(false,'Error','No fue posible adjuntar el soporte. Intenta de nuevo.');
+    if(e==='ver_eliminado') h+=toast(true,'Éxito','El soporte fue eliminado.');
+  }
+  document.getElementById('ph').innerHTML=h;
+}
+draw();
+</script>
+</body></html>

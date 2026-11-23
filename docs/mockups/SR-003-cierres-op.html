@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cierres OP rediseño</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* AppColors (lib/core/config/theme/app_colors.dart) */
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--black:#202939;--n300:#CDD5DF;--n400:#9AA4B2;--n500:#697586;--n600:#4B5565;--n700:#364152;--n800:#202939;--brand:#A1FF0A;--brand300:#86D408;--info500:#0062CC;--danger400:#FF3E38;--danger500:#D4342F;--ok400:#03A85D;--warn400:#FFBA3A}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal;font-style:normal;display:inline-block}
+.phone{width:390px;height:800px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000;flex:none}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+/* Marco de tarjeta (PccOpCard) */
+.card{background:linear-gradient(135deg,var(--ds),rgba(27,43,58,.8));border:1px solid rgba(0,98,204,.3);border-radius:16px;box-shadow:0 3px 6px rgba(0,0,0,.35);overflow:hidden}
+.card.aud{border-color:rgba(3,168,93,.45)}
+/* FechaSelector */
+.fld{background:var(--ds);border:1px solid var(--n700);border-radius:12px;padding:16px;display:flex;align-items:center;font-size:14px;font-weight:500;width:100%;text-align:left}
+.lbl{color:var(--n300);font-size:13px;font-weight:500}
+/* Selector con hoja de búsqueda */
+.sel{display:flex;align-items:center;width:100%;padding:12px;border-radius:10px;background:var(--dp);border:1px solid var(--n700);text-align:left}
+.sel.on{border:1.5px solid rgba(161,255,10,.5)}
+.sel .ico{padding:6px;border-radius:6px;background:rgba(54,65,82,.3);color:var(--n400);font-size:18px;display:flex}
+.sel.on .ico{background:rgba(161,255,10,.2);color:var(--brand)}
+.sh{background:rgba(54,65,82,.6);border-radius:8px}
+@keyframes pulse2{0%,100%{opacity:.3}50%{opacity:1}} .shimmer{animation:pulse2 1.5s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}} .spin{width:22px;height:22px;border-radius:50%;border:2px solid rgba(255,255,255,.15);border-top-color:currentColor;animation:spin .8s linear infinite}
+.sw{padding:6px 12px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:13px}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+.snack{position:absolute;left:12px;right:12px;bottom:16px;border-radius:8px;padding:14px 16px;display:none;z-index:40;font-size:14px;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+.ovl{position:absolute;inset:0;background:rgba(0,0,0,.6);display:none;z-index:30;align-items:center;justify-content:center;padding:24px}
+#sheetBg{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+#sheet{position:absolute;left:0;right:0;bottom:0;height:75%;background:var(--dp);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.opt{display:flex;align-items:center;width:100%;padding:16px;border-radius:12px;background:var(--ds);border:1px solid rgba(54,65,82,.3);margin-bottom:8px;font-size:15px;text-align:left}
+.opt.on{background:rgba(161,255,10,.15);border:2px solid var(--brand);color:var(--brand);font-weight:600}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;font-size:11px;font-weight:600;white-space:nowrap}
+.dlg{background:var(--ds);border-radius:16px;width:100%;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+
+<div class="w-80">
+  <h1 class="text-lg font-semibold mb-1">Cierres OP · nuevo diseño</h1>
+  <p class="text-sm text-slate-400 mb-4">PCC → cierres de órdenes de producción. Solo cambia el aspecto; los datos y las acciones quedan iguales.</p>
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Estado</p>
+  <div class="flex flex-wrap gap-2" id="sw"></div>
+
+  <div class="text-xs text-slate-400 mt-6 leading-relaxed">
+    <p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+    <p>· La pantalla no consulta al entrar: muestra los filtros y espera «Consultar».</p>
+    <p class="mt-1">· Al consultar, los filtros se pliegan. Se abren y cierran con el icono de filtro de la barra de arriba (verde cuando están abiertos).</p>
+    <p class="mt-1">· Fechas por defecto: hace 30 días → hoy (11/10/2026 → 10/11/2026). La fecha inicial deja escoger hasta hoy; la fecha final, hasta el 10/11/2027.</p>
+    <p class="mt-1">· Marca, Género y Tipo de prenda arrancan en «Todas». Auditado: Todas, Sí o No.</p>
+    <p class="mt-1">· Tocar la foto la abre en grande. «Auditar» pide confirmación y deja el botón como «Auditado», sin volver a consultar. «Notitarea» pide el detalle; si está vacío avisa «Debe ingresar un detalle».</p>
+
+    <p class="font-semibold text-slate-200 mt-4 mb-1">De dónde sale cada parte</p>
+    <p>Barra de arriba, icono de filtros, conteo pequeño, fechas, selectores con hoja de búsqueda, carga y vacío: como PCC Op por Cerrar. Selector de Auditado, error, diálogos y avisos: los de Cierres OP de hoy.</p>
+
+    <p class="font-semibold text-slate-200 mt-4 mb-1">Cambia respecto a la pantalla de hoy</p>
+    <p>· Título corto «Cierres OP» (hoy «Cierres de Órdenes de Producción», centrado): con dos iconos a la derecha no cabe.</p>
+    <p class="mt-1">· Se agrega el icono de filtros; se quita la barra «N cierres encontrados + Filtros/Ocultar» y el encabezado «Filtros de Búsqueda».</p>
+    <p class="mt-1">· «Desde/Hasta» pasan a «Fecha inicial/Fecha final».</p>
+    <p class="mt-1">· El error queda como hoy: «Volver a intentar» limpia la pantalla y vuelve a los filtros, con los valores que tenían.</p>
+    <p class="mt-1">· La tarjeta cambia el layout: foto a lo ancho con margen, costo, presupuesto y precio encima; marca, código y nombre; Cerradas, Programadas y Cumplimiento en fila; chips de la OP; acciones al pie. Los datos son los mismos.</p>
+  </div>
+</div>
+
+<div class="phone" id="ph">
+  <!-- AppBar (como PccOpPorCerrarPage._buildAppBar) -->
+  <div style="background:var(--dp);height:56px;display:flex;align-items:center;padding:0 4px;flex:none">
+    <span class="mi" style="font-size:22px;padding:13px" title="Volver">arrow_back_ios</span>
+    <span class="flex-1 font-semibold" style="font-size:20px;margin-left:4px">Cierres OP</span>
+    <button id="btnFiltros" class="mi" style="font-size:24px;padding:12px;display:none" onclick="alternarFiltros()"></button>
+  </div>
+  <div id="root" class="flex-1 flex flex-col" style="min-height:0"></div>
+
+  <div id="snack" class="snack"></div>
+
+  <!-- Foto ampliada -->
+  <div id="imgOv" class="ovl" onclick="cerrar('imgOv')">
+    <div style="position:relative;width:100%">
+      <div id="imgBig" style="height:420px;border-radius:12px;display:flex;align-items:center;justify-content:center"><span class="mi" style="font-size:240px;color:rgba(13,27,42,.28)">checkroom</span></div>
+      <button class="mi" style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);border-radius:50%;padding:8px;font-size:22px;color:#fff" onclick="cerrar('imgOv')">close</button>
+    </div>
+  </div>
+
+  <!-- Confirmar auditoría (CierreOpCard._confirmarAuditar) -->
+  <div id="audOv" class="ovl">
+    <div class="dlg" style="border:1px solid rgba(3,168,93,.3)">
+      <div class="flex items-center gap-3"><span class="mi" style="font-size:24px;color:var(--ok400)">verified</span><span style="font-size:18px;font-weight:600">Confirmar Auditoría</span></div>
+      <p id="audTxt" style="margin-top:16px;font-size:14px;color:var(--n400);line-height:1.5"></p>
+      <div class="flex justify-end gap-2" style="margin-top:20px">
+        <button style="padding:10px 14px;font-size:14px;color:var(--n400);font-weight:500" onclick="cerrar('audOv')">Cancelar</button>
+        <button style="padding:10px 18px;border-radius:20px;background:var(--ok400);color:var(--dp);font-size:14px;font-weight:600" onclick="confirmarAuditar()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Crear Notitarea (CierreOpCard._mostrarDialogNotitarea) -->
+  <div id="notOv" class="ovl">
+    <div class="dlg" style="border:1px solid rgba(161,255,10,.3)">
+      <div class="flex items-center gap-3"><span class="mi" style="font-size:24px;color:var(--brand)">task_alt</span><span style="font-size:18px;font-weight:600">Crear Notitarea</span></div>
+      <div id="notTit" style="margin-top:14px;font-size:14px;font-weight:600;color:var(--brand)"></div>
+      <div style="margin-top:14px;font-size:13px;font-weight:600;color:var(--n400)">Detalle o motivo:</div>
+      <textarea id="notDet" rows="4" placeholder="Ingrese el motivo de la notitarea..." style="margin-top:8px;width:100%;background:rgba(13,27,42,.5);border:1px solid var(--n700);border-radius:10px;padding:12px;font-size:14px;color:#fff;outline:none;resize:none" onfocus="this.style.borderColor='var(--brand)'" onblur="this.style.borderColor='var(--n700)'"></textarea>
+      <div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(161,255,10,.1);border:1px solid rgba(161,255,10,.3);display:flex;gap:8px;align-items:center">
+        <span class="mi" style="font-size:18px;color:var(--brand)">info_outline</span>
+        <span style="font-size:12px;color:rgba(161,255,10,.9)">La tarea se creará con fecha de vencimiento en 3 días</span>
+      </div>
+      <div class="flex justify-end gap-2" style="margin-top:20px">
+        <button style="padding:10px 14px;font-size:14px;color:var(--n400);font-weight:500" onclick="cerrar('notOv')">Cancelar</button>
+        <button style="padding:10px 18px;border-radius:20px;background:var(--brand);color:var(--dp);font-size:14px;font-weight:600" onclick="crearTarea()">Crear Tarea</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hoja con buscador -->
+  <div id="sheetBg" onclick="if(event.target===this)cerrarSheet()">
+    <div id="sheet">
+      <div style="padding:20px;background:var(--ds);border-bottom:1px solid var(--n700);border-radius:20px 20px 0 0">
+        <div style="width:40px;height:4px;border-radius:2px;background:var(--n600);margin:0 auto 16px"></div>
+        <div class="flex items-center">
+          <span id="shIco" class="mi" style="padding:8px;border-radius:8px;background:linear-gradient(90deg,var(--brand),rgba(161,255,10,.7));color:#202939;font-size:20px"></span>
+          <span id="shTit" class="flex-1" style="margin-left:12px;font-size:16px;font-weight:700"></span>
+          <button class="mi" style="font-size:24px;padding:8px" onclick="cerrarSheet()">close</button>
+        </div>
+        <div class="flex items-center" style="margin-top:16px;background:var(--dp);border:1px solid var(--n700);border-radius:12px;padding:0 12px">
+          <span class="mi" style="font-size:22px;color:var(--brand)">search</span>
+          <input id="shQ" placeholder="Buscar..." autocomplete="off" style="flex:1;background:transparent;outline:none;padding:14px 12px;font-size:15px;color:#fff" oninput="pintarOpciones()">
+        </div>
+      </div>
+      <div id="shList" class="sc flex-1" style="padding:8px 16px"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const f=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const fc=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getFullYear()).slice(2);
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const pesos=n=>'$ '+n.toLocaleString('es-CO',{maximumFractionDigits:0});
+const miles=n=>n.toLocaleString('es-CO');
+const HOY=new Date(2026,10,10), HACE30=new Date(2026,9,11), MAX_FINAL=new Date(2027,10,10);
+
+const OPC={
+ marca:{t:'Marca',ico:'business',items:['Baguer','Ragged']},
+ genero:{t:'Género',ico:'people',items:['Hombre','Mujer','Unisex']},
+ tipo:{t:'Tipo de prenda',ico:'checkroom',items:['Blusa','Camisa','Camiseta','Chaqueta','Falda','Jean','Pantalón','Vestido']}};
+
+/* Mismos datos que CierreOpCard: foto = tono simulado o null (sin foto) */
+const BASE=[
+ {cod:'JE-24871',nom:'Jean skinny tiro alto azul medio',marca:'Baguer',gen:'Mujer',tipo:'Jean',op:51234,margen:74.2,cer:1180,prog:1250,costo:18450000,presu:17900000,precio:189900,fecha:new Date(2026,9,28),proy:318,atraso:0,liq:0,foto:['#c9d6e8','#7f9cc4'],aud:false},
+ {cod:'CA-11902',nom:'Camisa oxford manga larga blanca',marca:'Ragged',gen:'Hombre',tipo:'Camisa',op:51190,margen:68.5,cer:860,prog:860,costo:9860000,presu:0,precio:129900,fecha:new Date(2026,9,30),proy:322,atraso:0,liq:0,foto:['#e8e4dc','#b9b1a3'],aud:true},
+ {cod:'BL-30417',nom:'Blusa cuello V en viscosa estampada',marca:'Baguer',gen:'Mujer',tipo:'Blusa',op:51302,margen:71.0,cer:980,prog:1000,costo:6240000,presu:6000000,precio:89900,fecha:new Date(2026,10,2),proy:325,atraso:12,liq:0,foto:null,aud:false},
+ {cod:'JE-88213',nom:'Jean recto clásico índigo',marca:'Ragged',gen:'Hombre',tipo:'Jean',op:51077,margen:42.8,cer:1650,prog:2040,costo:32640000,presu:31800000,precio:159900,fecha:new Date(2026,10,5),proy:311,atraso:37,liq:120,foto:['#cfd8e6','#3f5578'],aud:false},
+ {cod:'CH-50122',nom:'Chaqueta bomber en dril verde oliva',marca:'Baguer',gen:'Hombre',tipo:'Chaqueta',op:51355,margen:63.4,cer:420,prog:420,costo:21300000,presu:19750000,precio:249900,fecha:new Date(2026,10,8),proy:327,atraso:0,liq:35,foto:['#d8dccf','#6f7a5c'],aud:false}];
+
+let st='ini', formVisible=true;
+let d1=HACE30, d2=HOY, sel={marca:'Todas',genero:'Todas',tipo:'Todas'}, audSel='TODAS';
+let filas=[], sheetKey=null, snackT=null, accion=null, proc={};
+
+/* ---------- filtros (calcados de PCC Op por Cerrar + Auditado de Cierres OP) ---------- */
+function fechaSel(l,id,d){return `<div style="flex:1;min-width:0"><div class="lbl">${l}</div><div style="height:15px"></div><button class="fld" onclick="pick('${id}')"><span style="flex:1">${f(d)}</span><span class="mi" style="font-size:20px;color:var(--n400)">calendar_today</span></button></div>`}
+function selector(k){const o=OPC[k],v=sel[k],on=v!=='Todas';
+ return `<button class="sel ${on?'on':''}" onclick="abrirSheet('${k}')"><span class="ico mi">${o.ico}</span><span style="flex:1;margin-left:12px;min-width:0"><span style="display:block;color:var(--n400);font-size:11px;font-weight:500">${o.t}</span><span style="display:block;margin-top:2px;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v}</span></span><span class="mi" style="font-size:16px;color:var(--n400)">arrow_forward_ios</span></button>`}
+function auditadoSel(){const ops=[['TODAS','Todas'],['Si','Sí'],['No','No']];
+ return `<div style="padding:12px;border-radius:10px;background:var(--dp);border:1px solid rgba(3,168,93,.5)">
+ <div class="flex items-center"><span class="mi" style="padding:6px;border-radius:6px;background:rgba(3,168,93,.2);color:var(--ok400);font-size:18px">verified</span><span style="margin-left:12px;color:var(--n400);font-size:11px;font-weight:500">Auditado</span></div>
+ <div class="flex gap-2" style="margin-top:10px">${ops.map(([v,l])=>`<button onclick="audSel='${v}';render()" style="flex:1;padding:8px 0;border-radius:8px;font-size:13px;font-weight:600;border:1px solid ${audSel==v?'var(--ok400)':'var(--n700)'};background:${audSel==v?'rgba(3,168,93,.2)':'transparent'};color:${audSel==v?'var(--ok400)':'var(--n400)'}">${l}</button>`).join('')}</div></div>`}
+function filtros(){return `<div style="padding:16px 16px 0">
+ <div style="display:flex;gap:12px">${fechaSel('Fecha inicial','1',d1)}${fechaSel('Fecha final','2',d2)}</div>
+ <div style="display:flex;flex-direction:column;gap:12px;margin-top:12px">${selector('marca')}${selector('genero')}${selector('tipo')}${auditadoSel()}</div>
+ <button onclick="consultar()" style="margin-top:16px;width:100%;padding:12px;border-radius:12px;background:var(--brand);color:var(--dp);font-weight:600;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px"><span class="mi" style="font-size:20px">search</span>Consultar</button></div>`}
+function conteo(){const n=filas.length;return `<div style="padding:8px 16px 0;font-size:12px;font-weight:500;color:var(--n300);flex:none">${n} OP encontrada${n!=1?'s':''}</div>`}
+
+/* ---------- piezas de la tarjeta ---------- */
+const colMargen=m=>m>=70?'var(--ok400)':m>=50?'var(--warn400)':'var(--danger400)';
+const colCump=c=>c>=100?'var(--ok400)':'var(--warn400)';
+const cump=o=>o.prog?o.cer/o.prog*100:0;
+function fotoBox(o,i,h,w){
+ const base=`cursor:pointer;height:${h}px;${w?'width:'+w+'px;flex:none;border-radius:12px;':'width:100%;'}`;
+ if(!o.foto) return `<div style="${base}cursor:default;background:var(--dp);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;${w?'border:1px solid var(--n700)':'border-bottom:1px solid rgba(0,98,204,.2)'}"><span class="mi" style="font-size:${w?32:56}px;color:var(--n600)">image_not_supported</span><span style="font-size:${w?10:13}px;color:var(--n500);font-weight:500">Sin foto</span></div>`;
+ return `<div onclick="verFoto(${i})" style="${base}background:radial-gradient(circle at 50% 40%,${o.foto[0]},${o.foto[1]});display:flex;align-items:center;justify-content:center"><span class="mi" style="font-size:${w?56:140}px;color:rgba(13,27,42,.28)">checkroom</span></div>`}
+function etiqueta(fondo,txt,val,l){return `<div style="background:${fondo};color:${txt};border-radius:10px;padding:6px 10px;text-align:right;box-shadow:0 2px 8px rgba(0,0,0,.35)"><div style="font-size:13px;font-weight:700;line-height:1.2">${val}</div><div style="font-size:10px;font-weight:600;opacity:.9">${l}</div></div>`}
+function dato(ic,val,l,col){return `<div style="flex:1;min-width:0;text-align:center"><span class="mi" style="font-size:18px;color:${col||'var(--brand)'}">${ic}</span><div style="margin-top:4px;font-size:14px;font-weight:700;color:${col||'#fff'};white-space:nowrap">${val}</div><div style="margin-top:2px;font-size:11px;color:var(--n300)">${l}</div></div>`}
+function chips(o){const c=[];
+ c.push(`<span class="chip" style="background:rgba(161,255,10,.12);color:var(--brand)"><span class="mi" style="font-size:12px">tag</span>${o.op}</span>`);
+ c.push(`<span class="chip" style="background:rgba(154,164,178,.12);color:var(--n400)"><span class="mi" style="font-size:12px">calendar_today</span>${fc(o.fecha)}</span>`);
+ c.push(`<span class="chip" style="background:rgba(154,164,178,.12);color:var(--n400)"><span class="mi" style="font-size:12px">folder</span>Proy ${o.proy}</span>`);
+ if(o.atraso>0){const k=o.atraso>30?'255,62,56':'255,186,58';c.push(`<span class="chip" style="background:rgba(${k},.15);color:rgb(${k})"><span class="mi" style="font-size:12px">schedule</span>${o.atraso}d atraso</span>`)}
+ if(o.liq>0)c.push(`<span class="chip" style="background:rgba(255,186,58,.15);color:var(--warn400)"><span class="mi" style="font-size:12px">sell</span>${o.liq} Unds. liquidación</span>`);
+ return `<div class="flex flex-wrap gap-1.5">${c.join('')}</div>`}
+function btnAuditar(o,i,compacto){
+ if(proc['a'+i]) return `<div style="flex:1;display:flex;justify-content:center;color:var(--ok400);padding:10px 0"><div class="spin"></div></div>`;
+ if(o.aud) return `<button disabled style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:${compacto?8:10}px 12px;border-radius:10px;background:rgba(3,168,93,.2);border:1.5px solid var(--ok400);color:var(--ok400);font-size:13px;font-weight:600;cursor:default"><span class="mi" style="font-size:18px">verified</span>Auditado</button>`;
+ return `<button onclick="pedirAuditar(${i})" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:${compacto?8:10}px 12px;border-radius:10px;border:1.5px solid rgba(3,168,93,.5);color:rgba(3,168,93,.95);font-size:13px;font-weight:600"><span class="mi" style="font-size:18px">visibility</span>Auditar</button>`}
+function btnNoti(i,compacto){
+ if(proc['n'+i]) return `<div style="flex:1;display:flex;justify-content:center;color:var(--brand);padding:10px 0"><div class="spin"></div></div>`;
+ return `<button onclick="pedirNoti(${i})" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:${compacto?8:10}px 12px;border-radius:10px;background:rgba(161,255,10,.15);border:1.5px solid rgba(161,255,10,.5);color:var(--brand);font-size:13px;font-weight:600"><span class="mi" style="font-size:18px">assignment_outlined</span>Notitarea</button>`}
+const divisor=`<div style="margin:14px 0 12px;height:1px;background:linear-gradient(90deg,rgba(54,65,82,0),rgba(54,65,82,.6),rgba(54,65,82,0))"></div>`;
+
+/* Tarjeta: jerarquía de PCC Op por Cerrar (foto a lo ancho con costos encima) */
+function tarjetaA(o,i){const c=cump(o),mc=colMargen(o.margen);
+ return `<div class="card ${o.aud?'aud':''}">
+ <div style="position:relative">${fotoBox(o,i,200)}
+  <div style="position:absolute;top:12px;left:12px;background:rgba(13,27,42,.85);border:1.5px solid ${mc};color:${mc};border-radius:10px;padding:6px 10px;display:flex;align-items:center;gap:6px"><span class="mi" style="font-size:18px">trending_up</span><div><div style="font-size:15px;font-weight:700;line-height:1.1">${o.margen.toFixed(1)}%</div><div style="font-size:10px;font-weight:600;opacity:.85">Margen</div></div></div>
+  <div style="position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end">${etiqueta('var(--ok400)','#fff',pesos(o.costo),'Costo cierre')}${o.presu>0?etiqueta('var(--warn400)','var(--dp)',pesos(o.presu),'Presupuesto'):''}</div>
+  <div style="position:absolute;bottom:12px;right:12px">${etiqueta('var(--brand)','var(--dp)',pesos(o.precio),'Precio')}</div>
+ </div>
+ <div style="padding:16px">
+  <div style="font-size:12px;font-weight:500;color:var(--n400)">${o.marca} · <span style="color:var(--brand);font-weight:600">${o.cod}</span></div>
+  <div style="margin-top:2px;font-size:15px;font-weight:700;letter-spacing:.2px">${o.nom}</div>
+  ${divisor}
+  <div style="display:flex;gap:8px">${dato('inventory_2',miles(o.cer),'Cerradas')}${dato('assignment_turned_in',miles(o.prog),'Programadas','var(--n300)')}${dato('percent',c.toFixed(0)+'%','Cumplimiento',colCump(c))}</div>
+  <div style="margin-top:14px">${chips(o)}</div>
+ </div>
+ <div style="padding:12px 16px;border-top:1px solid rgba(54,65,82,.6);background:rgba(13,27,42,.35);display:flex;gap:12px">${btnAuditar(o,i)}${btnNoti(i)}</div>
+ </div>`}
+
+
+/* ---------- estados ---------- */
+function inicial(){return `<div class="flex flex-col items-center text-center" style="padding:32px 32px"><span class="mi" style="font-size:40px;color:var(--n500)">filter_alt</span><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">Escoge las fechas y los filtros, y toca «Consultar» para ver los cierres.</div></div>`}
+function shim(){
+ return `<div class="shimmer" style="padding:16px">${[1,2].map(()=>`<div class="card" style="margin-bottom:16px"><div style="height:200px;background:rgba(54,65,82,.6)"></div><div style="padding:20px"><div class="sh" style="width:110px;height:12px"></div><div class="sh" style="margin-top:8px;width:230px;height:18px;border-radius:10px"></div><div style="display:flex;gap:12px;margin-top:20px">${[1,2,3].map(()=>`<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px"><div style="width:18px;height:18px;border-radius:9px;background:rgba(75,85,101,.4)"></div><div class="sh" style="width:64px;height:16px"></div><div class="sh" style="width:50px;height:10px"></div></div>`).join('')}</div></div><div style="height:58px;border-top:1px solid rgba(54,65,82,.6)"></div></div>`).join('')}</div>`}
+function vacio(){return `<div class="flex flex-col items-center text-center" style="padding:40px 32px"><div style="padding:32px;border-radius:50%;border:2px solid var(--n600);background:rgba(54,65,82,.1);display:flex"><span class="mi" style="font-size:64px;color:var(--n500)">search_off</span></div><div style="margin-top:24px;font-size:20px;font-weight:600">No se encontraron cierres</div><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">Intenta ajustar los filtros de búsqueda</div><button onclick="formVisible=true;render()" style="margin-top:28px;padding:10px 20px;border-radius:12px;border:1px solid var(--brand);color:var(--brand);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px"><span class="mi" style="font-size:20px">filter_alt</span>Cambiar filtros</button></div>`}
+/* Error: calcado de CierreOpPage._buildErrorView; «Volver a intentar» limpia y vuelve al estado inicial (filtros abiertos, valores conservados) */
+function err(){return `<div class="flex flex-col items-center justify-center text-center" style="padding:24px;min-height:100%"><span class="mi" style="font-size:64px;color:var(--danger400)">error_outline</span><div style="margin-top:16px;font-size:20px;font-weight:700">Error al consultar</div><div style="margin-top:8px;font-size:14px;color:var(--n300)">No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.</div><button style="margin-top:24px;padding:12px 24px;border-radius:20px;background:var(--brand);color:var(--dp);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 2px 4px rgba(0,0,0,.3)" onclick="volverAIntentar()"><span class="mi" style="font-size:20px">refresh</span>Volver a intentar</button></div>`}
+function volverAIntentar(){st='ini';curKey='ini';formVisible=true;filas=[];render()}
+function contenido(){
+ if(st=='ini')return inicial();
+ if(st=='load')return shim();
+ if(st=='err')return err();
+ if(!filas.length)return vacio();
+ return `<div style="padding:8px 16px 20px;display:flex;flex-direction:column;gap:16px">${filas.map((o,i)=>tarjetaA(o,i)).join('')}</div>`}
+
+function render(){
+ const plegable=(st=='ok'||st=='empty'||st=='err');
+ const b=$('btnFiltros');b.style.display=plegable?'block':'none';b.textContent=formVisible?'filter_alt_off':'filter_alt';b.style.color=formVisible?'var(--brand)':'#fff';b.title=formVisible?'Ocultar filtros':'Filtros';
+ $('root').innerHTML=((!plegable||formVisible)?`<div style="flex:none" class="sc" ${plegable?'':''}>${filtros()}</div>`:'')+((st=='ok'||st=='empty')?conteo():'')+`<div class="sc flex-1" style="min-height:0;${st=='ini'||st=='load'?'':''}">${contenido()}</div>`;
+ document.querySelectorAll('#sw .sw').forEach(x=>x.classList.toggle('on',x.dataset.k==curKey));
+}
+let curKey='ini';
+const alternarFiltros=()=>{formVisible=!formVisible;render()};
+
+/* ---------- acciones ---------- */
+function filtrar(){return BASE.map(o=>({...o})).filter(o=>(sel.marca=='Todas'||o.marca==sel.marca)&&(sel.genero=='Todas'||o.gen==sel.genero)&&(sel.tipo=='Todas'||o.tipo==sel.tipo)&&(audSel=='TODAS'||(audSel=='Si')==o.aud)&&o.fecha>=d1&&o.fecha<=d2)}
+function consultar(){cargar()}
+function cargar(){st='load';curKey='load';formVisible=false;render();clearTimeout(window._lt);window._lt=setTimeout(()=>{filas=filtrar();st=filas.length?'ok':'empty';curKey=st;render()},1200)}
+function snack(txt,color,dark){const s=$('snack');s.textContent=txt;s.style.background=color;s.style.color=dark?'var(--dp)':'#fff';s.style.display='block';clearTimeout(snackT);snackT=setTimeout(()=>s.style.display='none',3500)}
+function abrir(id){$(id).style.display='flex'} function cerrar(id){$(id).style.display='none'}
+function verFoto(i){const o=filas[i];$('imgBig').style.background=`radial-gradient(circle at 50% 40%,${o.foto[0]},${o.foto[1]})`;abrir('imgOv')}
+function pedirAuditar(i){accion=i;$('audTxt').textContent=`¿Está seguro de marcar el cierre de OP #${filas[i].op} como auditado?`;abrir('audOv')}
+function confirmarAuditar(){cerrar('audOv');const i=accion;proc['a'+i]=1;render();setTimeout(()=>{proc['a'+i]=0;filas[i].aud=true;render();snack('Cierre de OP marcado como auditado exitosamente','var(--ok400)')},900)}
+function pedirNoti(i){accion=i;$('notTit').textContent=`Auditoría Cierre OP #${filas[i].op}`;$('notDet').value='';abrir('notOv')}
+function crearTarea(){if(!$('notDet').value.trim()){snack('Debe ingresar un detalle','var(--warn400)',1);return}
+ cerrar('notOv');const i=accion;proc['n'+i]=1;render();setTimeout(()=>{proc['n'+i]=0;render();snack('Tarea creada exitosamente','var(--ok400)')},900)}
+function pick(id){const i=document.createElement('input');i.type='date';i.min='2020-01-01';i.max=iso(id=='1'?HOY:MAX_FINAL);i.value=iso(id=='1'?d1:d2);i.style.cssText='position:fixed;opacity:0;left:0;top:0';document.body.appendChild(i);i.onchange=()=>{const p=i.value.split('-').map(Number);const n=new Date(p[0],p[1]-1,p[2]);if(id=='1')d1=n;else d2=n;render();i.remove()};try{i.showPicker()}catch(e){i.focus()}}
+function abrirSheet(k){sheetKey=k;const o=OPC[k];$('shIco').textContent=o.ico;$('shTit').textContent='Seleccionar '+o.t.toLowerCase();$('shQ').value='';pintarOpciones();$('sheetBg').style.display='block'}
+function cerrarSheet(){$('sheetBg').style.display='none'}
+function pintarOpciones(){const q=$('shQ').value.toLowerCase();const items=['Todas',...OPC[sheetKey].items].filter(x=>x.toLowerCase().includes(q));
+ $('shList').innerHTML=items.length?items.map(x=>`<button class="opt ${x==sel[sheetKey]?'on':''}" onclick="elegir('${x}')"><span style="flex:1">${x}</span>${x==sel[sheetKey]?'<span class="mi" style="font-size:20px;color:var(--brand)">check_circle</span>':''}</button>`).join(''):`<div class="flex flex-col items-center" style="padding-top:60px"><span class="mi" style="font-size:64px;color:var(--n600)">search_off</span><div style="margin-top:16px;font-size:16px;font-weight:600">No se encontraron resultados</div></div>`}
+function elegir(x){sel[sheetKey]=x;cerrarSheet();render()}
+
+/* ---------- conmutador de estados ---------- */
+function go(k){
+ clearTimeout(window._lt);$('snack').style.display='none';cerrarSheet();['imgOv','audOv','notOv'].forEach(cerrar);proc={};
+ d1=HACE30;d2=HOY;sel={marca:'Todas',genero:'Todas',tipo:'Todas'};audSel='TODAS';filas=BASE.map(o=>({...o}));formVisible=false;curKey=k;
+ if(k=='ini'){st='ini';formVisible=true;filas=[]}
+ else if(k=='load')st='load';
+ else if(k=='ok')st='ok';
+ else if(k=='empty'){st='empty';filas=[]}
+ else if(k=='err')st='err';
+ else if(k=='fil'){st='ok';formVisible=true}
+ else if(k=='aud'){st='ok';render();$('ph').querySelector('.sc.flex-1').scrollTop=0;pedirAuditar(0);return}
+ else if(k=='noti'){st='ok';render();pedirNoti(0);return}
+ render();
+}
+[['ini','Antes de consultar'],['load','Cargando'],['ok','Con resultados'],['empty','Vacío'],['err','Error'],['fil','Filtros abiertos'],['aud','Confirmar auditado'],['noti','Notitarea']].forEach(p=>{const b=document.createElement('button');b.className='sw';b.dataset.k=p[0];b.textContent=p[1];b.onclick=()=>go(p[0]);$('sw').appendChild(b)});
+render();
+</script></body></html>

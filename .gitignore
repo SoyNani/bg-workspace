@@ -1,0 +1,25 @@
+# Repos de código: viven en repos/ (bin/instalar.sh los clona ahí) y nunca se versionan aquí
+/repos/
+/worktrees/
+
+# Dependencias y artefactos locales
+node_modules/
+/.claude/settings.local.json
+/*.zip
+*.apk
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Credenciales: nunca aquí
+.env
+.env.*
+*.cnf
+*.pem
+*.ppk
+
+# Archivos sueltos en la raíz
+/*.png
+/*.jpg

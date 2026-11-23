@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PBX en Estadística Recaudo · prototipo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* AppColors (lib/core/config/theme/app_colors.dart) */
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--brand:#A1FF0A;--b300:#86D408;--n50:#F8FAFC;--n300:#CDD5DF;--n400:#9AA4B2;--n500:#697586;--n600:#4B5565;--n700:#364152;--n800:#202939;--n900:#121926;--d300:#FF5E59;--d400:#FF3E38;--ok400:#03A85D;--info400:#0076F5;--info500:#0062CC;--w400:#FFBA3A}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal;font-style:normal;display:inline-block}
+.phone{width:390px;height:800px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.sw{padding:6px 10px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:12px;text-align:left}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+/* StatCardContainer */
+.card{background:var(--ds);border-radius:16px;border:1px solid rgba(161,255,10,.2);padding:20px}
+.cico{padding:10px;border-radius:10px;font-size:24px;display:inline-flex}
+.div{height:1px;background:var(--n600);margin:16px 0}
+.row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;font-size:13px;border-bottom:1px solid rgba(75,85,101,.45)}
+.row:last-child{border-bottom:0}
+.grp{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--brand);margin-top:14px;margin-bottom:2px}
+.grp:first-child{margin-top:0}
+.num{font-weight:600;color:var(--n50);font-variant-numeric:tabular-nums}
+/* Menú de Gastos */
+.ov{position:absolute;inset:0;top:56px;background:rgba(0,0,0,.6);backdrop-filter:blur(5px);z-index:20}
+.dial{position:absolute;top:70px;right:16px;z-index:21;display:flex;flex-direction:column;align-items:flex-end;gap:16px}
+.dbtn{display:flex;align-items:center;gap:16px;animation:pop .45s cubic-bezier(.34,1.56,.64,1) both}
+.dlab{font-size:15px;font-weight:600;letter-spacing:.3px;text-shadow:0 2px 4px rgba(0,0,0,.5)}
+.dcir{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px}
+@keyframes pop{from{opacity:0;transform:translateX(50px) scale(0)}to{opacity:1;transform:none}}
+@keyframes sh{0%,100%{opacity:.35}50%{opacity:.8}}.shim{animation:sh 1.2s ease-in-out infinite;background:rgba(75,85,101,.3);border-radius:4px}
+@keyframes spin{to{transform:rotate(360deg)}}.spin{width:28px;height:28px;border:3px solid var(--brand);border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+.snack{position:absolute;left:0;right:0;bottom:0;padding:14px 16px;font-size:14px;z-index:40;display:flex;gap:10px;align-items:center;background:var(--n800)}
+.picker{position:absolute;inset:0;background:var(--n900);z-index:30;display:flex;flex-direction:column}
+.cal td{width:14.28%;text-align:center;padding:7px 0;font-size:13px}
+.cal .sel{background:var(--b300);color:#202939;border-radius:50%;font-weight:600}
+.cal .mid{background:rgba(134,212,8,.18)}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+
+<div class="w-80">
+  <h1 class="text-lg font-semibold mb-1">Estadística Recaudo · PBX</h1>
+  <p class="text-sm text-slate-400 mb-4">Informe de las llamadas automáticas de cobranza (jurídica, ordinaria y sin cola) y de lo que eligen los clientes en el menú telefónico, por rango de fechas. Es la pestaña PBX del informe de Cartera de la app anterior.</p>
+
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Pantalla y estado</p>
+  <div class="flex flex-col gap-1" id="sw"></div>
+
+  <div class="text-xs text-slate-400 mt-6 leading-relaxed">
+    <p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+    <p>· Se entra igual que hoy a Estadística Recaudo; quien tiene ese permiso ve también PBX.</p>
+    <p class="mt-1">· El ícono de menú de la barra superior abre las opciones Recaudo y PBX, como en Gastos. La opción activa se ve resaltada. Más adelante se suman otras (Reestructuración, SMS).</p>
+    <p class="mt-1">· PBX abre con el rango de hoy a hoy. Al aplicar otro rango o deslizar hacia abajo, vuelve a consultar.</p>
+    <p class="mt-1">· El servidor de llamadas puede tardar. Mientras consulta se muestra cargando; si en 120 segundos no responde o no trae datos, se muestra el aviso con «Reintentar». La vista Recaudo no se afecta.</p>
+    <p class="mt-1">· «Sin cola» llega con una sola cifra sin nombre y así se muestra.</p>
+    <p class="mt-1">· Colas (extensión y nombre) y Llamadas IVR (timbrando/hablando) se muestran como en la app anterior. Hoy el servidor no envía cifras de colas ni de timbrando/hablando, por eso salen con «—».</p>
+    <p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+    <p>Encabezado y tarjetas de Estadística Recaudo, menú flotante de Gastos (copiado), filtro de rango de fechas de Externos y su calendario, estilo de tarjeta, carga y error de la pantalla.</p>
+    <p class="font-semibold text-slate-200 mt-3 mb-1">Datos de ejemplo</p>
+    <p>Cifras reales del 12-nov-2026 (servidor de pruebas).</p>
+  </div>
+</div>
+
+<div class="phone" id="ph"></div>
+
+<script>
+const S=[
+ ['recaudo','Recaudo (vista actual)'],
+ ['menu','Menú abierto'],
+ ['pbx','PBX · con datos'],
+ ['picker','PBX · eligiendo fechas'],
+ ['carga','PBX · consultando'],
+ ['error','PBX · el servidor no respondió'],
+ ['vacio','PBX · sin llamadas en el rango'],
+];
+let st='pbx', vista='pbx';
+const INF=[
+ ['JURÍDICO',[['Cliente no contestó',12333],['Cliente atendió llamada',1140],['Cliente interactuó en IVR',176],['Cliente abandonó menú IVR',6283]]],
+ ['ORDINARIA',[['Cliente no contestó',18920],['Cliente atendió llamada',2794],['Cliente interactuó en IVR',396],['Cliente abandonó menú IVR',9526]]],
+ ['SIN COLA',[['',82]]],
+];
+const FLU=[['Estado cuenta',384],['WhatsApp Sofía',103],['Link de pago',80],['Agente',99]];
+const COL=[['9002','Crédito y Cartera - Cliente Externo'],['9017','JURÍDICO'],['9018','CARTERA BG']];
+const f=n=>n.toLocaleString('es-CO');
+
+function head(menuOpen){return `<div style="height:56px" class="flex items-center px-2 shrink-0 relative z-30" >
+ <span class="mi" style="font-size:24px;color:var(--brand);padding:8px">arrow_back</span>
+ <div class="flex-1 text-center font-bold" style="font-size:20px">Estadística Recaudo</div>
+ <span class="mi" title="${menuOpen?'Cerrar menú':'Abrir menú'}" onclick="go(st==='menu'?vista==='pbx'?'pbx':'recaudo':'menu')" style="cursor:pointer;font-size:26px;color:var(--brand);padding:8px;transition:transform .3s;transform:rotate(${menuOpen?45:0}deg)">${menuOpen?'close':'menu'}</span></div>`}
+
+function card(icon,color,title,body){return `<div class="card"><div class="flex items-center"><span class="mi cico" style="background:${color}26;color:${color}">${icon}</span><span class="ml-3 font-bold" style="font-size:16px;color:var(--n50)">${title}</span></div><div class="div"></div>${body}</div>`}
+
+function filtro(){return `<div style="background:var(--n800);border:1px solid var(--n600);border-radius:12px;padding:16px;box-shadow:0 2px 4px rgba(0,0,0,.2)">
+ <div class="flex items-center gap-3 mb-3"><span class="mi" style="padding:8px;border-radius:8px;background:rgba(161,255,10,.2);color:var(--brand);font-size:20px">date_range</span><span class="font-bold" style="font-size:16px">Filtrar por Rango de Fechas</span></div>
+ <div onclick="go('picker')" style="cursor:pointer;padding:16px;border-radius:12px;border:1.5px solid var(--brand);background:linear-gradient(135deg,rgba(32,41,57,.5),rgba(32,41,57,.8));box-shadow:0 0 8px rgba(161,255,10,.1)" class="flex items-center justify-center gap-3" >
+  <span class="mi" style="font-size:14px;color:var(--ok400)">event_available</span><span style="font-size:15px;font-weight:600">12/11/2026</span>
+  <span class="mi" style="font-size:14px;color:var(--brand)">arrow_forward</span>
+  <span class="mi" style="font-size:14px;color:var(--d400)">event_busy</span><span style="font-size:15px;font-weight:600">12/11/2026</span></div>
+ <div class="flex gap-3 mt-3"><button onclick="go('carga')" class="flex-[2] flex items-center justify-center gap-2" style="background:var(--brand);color:#202939;border-radius:8px;padding:12px 0;font-size:14px;font-weight:600"><span class="mi" style="font-size:18px">filter_alt</span>Aplicar Filtro</button>
+ <button class="flex-1 flex items-center justify-center gap-1" style="border:1px solid var(--n600);color:var(--n300);border-radius:8px;font-size:12px;font-weight:600"><span class="mi" style="font-size:16px">clear</span>Limpiar</button></div></div>`}
+
+function pbxBody(){
+ if(st==='carga') return filtro()+[1,2].map(()=>`<div style="border-radius:16px;border:1px solid rgba(161,255,10,.1);padding:20px"><div class="flex items-center gap-3"><div class="shim" style="width:24px;height:24px;border-radius:6px"></div><div class="shim" style="height:16px;width:150px"></div></div><div class="div"></div>${[1,2,3,4,5].map(()=>`<div class="flex justify-between py-2"><div class="shim" style="height:12px;width:170px"></div><div class="shim" style="height:12px;width:48px"></div></div>`).join('')}</div>`).join('')+`<p class="text-center" style="font-size:12px;color:var(--n400)">Consultando el servidor de llamadas. Puede tardar hasta 2 minutos.</p>`;
+ if(st==='error') return filtro()+`<div class="flex flex-col items-center text-center" style="padding:32px 24px"><span class="mi" style="font-size:80px;color:var(--d300)">error_outline</span><div class="mt-4" style="font-size:20px;font-weight:600">Error al cargar datos</div><div class="mt-2" style="font-size:14px;color:var(--n300)">El servidor de llamadas no respondió. Intenta de nuevo.</div><button onclick="go('carga')" class="mt-6 flex items-center gap-2" style="background:var(--brand);color:#fff;border-radius:8px;padding:16px 32px;font-weight:600"><span class="mi">refresh</span>Reintentar</button></div>`;
+ if(st==='vacio') return colasIvr()+filtro()+card('phone_in_talk','#0076F5','Informe Llamadas',`<div class="text-center py-4" style="color:var(--n400);font-size:13px"><span class="mi" style="font-size:40px;color:var(--n500)">phone_disabled</span><div class="mt-2">No hay llamadas en este rango de fechas.</div></div>`)+card('alt_route','#03A85D','Flujo Llamadas',`<div class="text-center py-2" style="color:var(--n400);font-size:13px">Sin opciones elegidas en este rango.</div>`);
+ return colasIvr()+filtro()+pbxData();
+}
+function colasIvr(){
+ const colas=COL.map(([e,d])=>`<div class="row"><span style="color:var(--n50)"><b style="color:var(--brand)">${e}</b> · ${d}</span></div>`).join('');
+ const ivr=`<div class="flex gap-3">${[['Timbrando','ring_volume','#FFBA3A'],['Hablando','call','#03A85D']].map(([l,ic,c])=>`<div class="flex-1 text-center" style="border:1px solid ${c}55;border-radius:12px;padding:12px"><span class="mi" style="font-size:22px;color:${c}">${ic}</span><div style="font-size:12px;color:var(--n300)" class="mt-1">${l}</div><div style="font-size:22px;font-weight:700;color:var(--n500)">—</div></div>`).join('')}</div>`;
+ return card('support_agent','#A1FF0A','Colas',colas)+card('settings_phone','#FFBA3A','Llamadas IVR',ivr);
+}
+function pbxData(){
+ const inf=INF.map(([g,rs])=>`<div class="grp">${g}</div>`+rs.map(([l,n])=>`<div class="row"><span style="color:var(--n300)">${l}</span><span class="num">${f(n)}</span></div>`).join('')).join('');
+ const flu=FLU.map(([l,n])=>`<div class="row"><span style="color:var(--n300)">${l}</span><span class="num">${f(n)}</span></div>`).join('');
+ return card('phone_in_talk','#0076F5','Informe Llamadas',inf)+card('alt_route','#03A85D','Flujo Llamadas',flu);
+}
+
+function recaudoBody(){
+ const items=[['Comercio 1','#A1FF0A','$412.880.300','38,12'],['Comercio 2','#0062CC','$301.455.120','27,83'],['Ecommerce','#03A85D','$198.210.900','18,30'],['Otros','#FFBA3A','$170.640.000','15,75']];
+ const donut=`<svg viewBox="0 0 42 42" width="150" height="150" class="mx-auto"><circle cx="21" cy="21" r="15.9" fill="none" stroke="#A1FF0A" stroke-width="6" stroke-dasharray="38.12 61.88" stroke-dashoffset="25"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#0062CC" stroke-width="6" stroke-dasharray="27.83 72.17" stroke-dashoffset="86.88"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#03A85D" stroke-width="6" stroke-dasharray="18.30 81.70" stroke-dashoffset="59.05"/><circle cx="21" cy="21" r="15.9" fill="none" stroke="#FFBA3A" stroke-width="6" stroke-dasharray="15.75 84.25" stroke-dashoffset="40.75"/></svg>`;
+ const leg=items.map(([n,c,v,p])=>`<div class="flex items-center gap-2 mt-2" style="border:1px solid ${c}55;border-radius:12px;padding:8px 10px"><span style="width:14px;height:14px;border-radius:50%;background:${c}"></span><div class="flex-1"><div style="font-size:12px;color:var(--n50)">${n}</div><div style="font-size:12px;color:var(--n300)">${v}</div></div><span style="font-size:11px;border-radius:20px;padding:2px 8px;background:${c}33;color:${c}">${p}%</span></div>`).join('');
+ return card('store','#A1FF0A','Recaudo Por Comercio - Mes Actual',donut+leg)+card('calendar_month','#03A85D','Cumplimiento Mes','<div class="shim" style="height:60px;opacity:.25"></div>')+`<p class="text-center" style="font-size:11px;color:var(--n500)">… el resto de tarjetas de Estadística Recaudo sigue igual</p>`;
+}
+
+function menu(){
+ const b=(ic,lab,col,on,d,to)=>`<div class="dbtn" style="animation-delay:${d}ms;cursor:pointer" onclick="vista='${to}';go('${to}')"><span class="dlab">${lab}</span><span class="mi dcir" style="${on?`background:linear-gradient(135deg,${col},${col}cc);color:#fff;box-shadow:0 6px 20px ${col}66`:`background:linear-gradient(135deg,rgba(54,65,82,.6),rgba(32,41,57,.8));color:var(--n400);box-shadow:0 6px 12px rgba(0,0,0,.3)`}">${ic}</span></div>`;
+ return `<div class="ov" onclick="go(vista)"></div><div class="dial">${b('insights','Recaudo','#86D408',vista==='recaudo',0,'recaudo')}${b('phone_in_talk','PBX','#0076F5',vista==='pbx',100,'pbx')}</div>`;
+}
+
+function picker(){
+ let rows='',d=1;const first=6; // nov-2026 empieza domingo -> ajuste lunes
+ for(let w=0;w<6&&d<=30;w++){rows+='<tr>';for(let i=0;i<7;i++){const idx=w*7+i;if(idx<first||d>30){rows+='<td></td>';continue}
+  const cls=d===10||d===12?'sel':(d===11?'mid':'');const fut=d>13?'color:var(--n600)':'';rows+=`<td><span class="${cls}" style="display:inline-block;width:30px;height:30px;line-height:30px;${fut}">${d}</span></td>`;d++}rows+='</tr>'}
+ return `<div class="picker"><div style="padding:16px 20px 8px"><div style="font-size:11px;letter-spacing:1px;color:var(--n400)">SELECCIONAR RANGO DE FECHAS</div><div class="mt-2" style="font-size:22px">10 nov. – 12 nov.</div></div><div class="div" style="margin:8px 0"></div>
+ <div class="px-4"><div class="text-center mb-2" style="font-size:14px;font-weight:600">noviembre de 2026</div><table class="cal w-full"><tr style="color:var(--n400)"><td>L</td><td>M</td><td>M</td><td>J</td><td>V</td><td>S</td><td>D</td></tr>${rows}</table></div>
+ <div class="mt-auto flex justify-end gap-6 p-5" style="color:var(--b300);font-weight:700;font-size:14px"><span onclick="go('pbx')" style="cursor:pointer">Cancelar</span><span onclick="go('carga')" style="cursor:pointer">Aplicar</span></div></div>`;
+}
+
+function render(){
+ const isP=['pbx','picker','carga','error','vacio'].includes(st)||(st==='menu'&&vista==='pbx');
+ let body=isP?pbxBody():recaudoBody();
+ if(st==='menu'&&isP) body=(()=>{const s=st;st='pbx';const r=pbxBody();st=s;return r})();
+ document.getElementById('ph').innerHTML=head(st==='menu')+`<div class="sc flex-1 flex flex-col gap-4" style="padding:16px">${body}</div>`+(st==='menu'?menu():'')+(st==='picker'?picker():'');
+ document.getElementById('sw').innerHTML=S.map(([k,l])=>`<button class="sw ${k===st?'on':''}" onclick="${k==='recaudo'||k==='pbx'?`vista='${k}';`:''}go('${k}')">${l}</button>`).join('');
+}
+function go(s){st=s;if(s==='carga'){render();clearTimeout(window._t);window._t=setTimeout(()=>{if(st==='carga')go('pbx')},1800);return}render()}
+render();
+</script>
+</body></html>

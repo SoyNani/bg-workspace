@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SR-001 PCC Corte</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--n300:#CDD5DF;--n400:#9AA4B2;--n500:#697586;--n600:#4B5565;--n700:#364152;--brand:#A1FF0A;--info500:#0062CC;--danger500:#D4342F}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal}
+.phone{width:390px;height:780px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000}
+.chip{padding:8px 16px;border-radius:20px;border:1.5px solid var(--n600);background:var(--ds);color:var(--n300);font-weight:600;font-size:13px}
+.chip.on{background:var(--brand);border-color:var(--brand);color:var(--dp)}
+.card{background:linear-gradient(135deg,var(--ds),rgba(27,43,58,.8));border:1px solid rgba(0,98,204,.3);border-radius:16px;padding:16px;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.inner{background:linear-gradient(135deg,var(--dp),rgba(13,27,42,.9));border:1px solid rgba(0,98,204,.2);border-radius:14px;padding:16px}
+.ib{padding:6px;border-radius:8px;display:flex;font-size:16px}
+.sh{background:rgba(54,65,82,.6);border-radius:8px}
+@keyframes pulse2{0%,100%{opacity:.3}50%{opacity:1}} .shimmer{animation:pulse2 1.5s ease-in-out infinite}
+.fld{background:var(--ds);border:1px solid var(--n700);border-radius:12px;padding:16px;display:flex;align-items:center;font-size:14px;font-weight:500;width:100%;text-align:left}
+.sw{padding:6px 12px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:13px}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+#toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--danger500);border-radius:16px;padding:14px 16px;display:none;gap:12px;align-items:center}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+<div class="w-64">
+  <h1 class="text-lg font-semibold mb-1">SR-001 · PCC Corte</h1>
+  <p class="text-sm text-slate-400 mb-4">Producto → Producciones en Corte. Elige el estado a ver.</p>
+  <div class="flex flex-wrap gap-2" id="sw"></div>
+  <div class="text-xs text-slate-400 mt-6 leading-relaxed">
+    <p class="font-semibold text-slate-200 mb-1">Cambia respecto al componente real</p>
+    <p>El selector de fecha de «Más vendido» muestra dd/MM/yyyy y no deja elegir fechas futuras. Aquí mantiene dd/MM/yyyy y debe permitir hasta 30 días adelante. Eso entra al plan como tarea.</p>
+    <p class="mt-2">Lo demás (barra, pestañas, tarjeta, vacío, error, carga) copia el aspecto de Cortesías. Las pestañas no llevan contador.</p>
+  </div>
+</div>
+<div class="phone" id="ph">
+  <div style="background:var(--dp);height:56px;display:flex;align-items:center;padding:0 4px;flex:none">
+    <span class="mi" style="font-size:20px;padding:14px">arrow_back_ios_new</span>
+    <span class="flex-1 font-semibold" style="font-size:20px;margin-left:8px">PCC Corte</span>
+    <span class="mi" style="font-size:24px;padding:12px">refresh</span>
+  </div>
+  <div style="padding:16px 16px 0;display:flex;gap:8px;flex:none">
+    <button class="chip" id="tA">Abiertos</button><button class="chip" id="tC">Cerrados</button>
+  </div>
+  <div id="fechas" style="padding:16px 16px 0;flex:none"></div>
+  <div id="body" class="flex-1 overflow-y-auto" style="min-height:0"></div>
+  <div id="toast"><span class="mi" style="font-size:26px;color:#FFE5E5">error_outline</span><div><div class="font-bold" style="font-size:16px">Error</div><div class="font-medium" style="font-size:14px">La fecha desde no puede ser mayor a la fecha hasta.</div></div></div>
+</div>
+<script>
+const M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const f=d=>String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();
+const hoy=new Date(2026,10,9), fin=new Date(2026,11,9);
+const ab=[
+['Jean slim tiro alto','24581','10234-AZ','1.250','3','Baguer','Mujer','Jean'],
+['Camisa oxford manga larga','24590','20871-BL','860','5','Ragged','Hombre','Camisa'],
+['Chaqueta bomber en dril','24602','31459-NG','420','2','Ragged','Hombre','Chaqueta'],
+['Jean recto clásico','24617','10311-IN','2.040','7','Baguer','Hombre','Jean'],
+['Blusa cuello V en viscosa','24633','45120-RS','975','1','Baguer','Mujer','Blusa']];
+const ce=[
+['Jogger cargo en gabardina','24390','30988-VE','1.600','12','Ragged','Hombre','Pantalón'],
+['Jean skinny tiro medio','24402','10190-NG','2.300','15','Baguer','Mujer','Jean'],
+['Falda jean midi','24415','10277-CL','740','9','Baguer','Mujer','Falda'],
+['Camiseta básica algodón','24431','50012-BC','3.100','18','Ragged','Hombre','Camiseta']];
+let tab='A',st='ok',d1=hoy,d2=fin;
+const row=(ic,col,l,v)=>`<div class="flex items-center" style="padding:6px 0"><span class="ib mi" style="background:${col}33;color:${col}">${ic}</span><span style="margin-left:12px;font-size:13px;font-weight:500;color:var(--n300)">${l}:</span><span style="margin-left:8px;font-size:13px;font-weight:700">${v}</span></div>`;
+const card=c=>`<div class="card" style="margin-bottom:12px">
+<div class="flex items-center"><span style="padding:7px 14px;border-radius:25px;background:linear-gradient(90deg,var(--info500),rgba(0,98,204,.8));font-size:12px;font-weight:700;letter-spacing:.5px;box-shadow:0 2px 8px rgba(0,98,204,.3)">Proyecto ${c[1]}</span></div>
+<div class="inner" style="margin-top:12px"><div style="font-size:16px;font-weight:700;letter-spacing:.3px">${c[0]}</div></div>
+<div style="margin-top:12px">${row('tag','#0076F5','Referencia',c[2])}${row('content_cut','#03A85D','Unidades a cortar',c[3])}${row('schedule','#A1FF0A','Días en corte',c[4])}${row('sell','#FFBA3A','Marca',c[5])}${row('wc','#FF6EAD','Género',c[6])}${row('checkroom','#4DDCCB','Tipo de prenda',c[7])}</div></div>`;
+const title=n=>`<div style="padding:16px 16px 4px;font-size:16px;font-weight:600">Proyectos ${tab=='A'?'abiertos':'cerrados'} en corte (${n})</div>`;
+const shim=()=>`<div class="shimmer" style="padding:16px">${[1,2,3].map(()=>`<div class="card" style="margin-bottom:16px;padding:20px"><div class="sh" style="width:110px;height:26px;border-radius:24px"></div><div class="inner" style="margin-top:20px"><div class="sh" style="width:220px;height:20px"></div></div><div style="margin-top:16px">${[1,2,3].map(()=>`<div class="flex items-center" style="padding:8px 4px;gap:12px"><div style="width:18px;height:18px;border-radius:9px;background:rgba(75,85,101,.4)"></div><div class="sh" style="width:70px;height:16px"></div><div class="sh" style="width:100px;height:18px"></div></div>`).join('')}</div></div>`).join('')}</div>`;
+const empty=()=>title(0)+`<div class="flex flex-col items-center text-center" style="padding:48px 32px"><div style="padding:32px;border-radius:50%;border:2px solid var(--n600);background:rgba(54,65,82,.1);display:flex"><span class="mi" style="font-size:64px;color:var(--n500)">inbox</span></div><div style="margin-top:24px;font-size:20px;font-weight:600">No hay proyectos en corte</div><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">${tab=='A'?'Ahora no hay proyectos abiertos en corte.':'No hay proyectos cerrados en corte en ese rango de fechas.'}</div></div>`;
+const err=()=>`<div class="flex flex-col items-center text-center" style="padding:80px 32px"><div style="padding:24px;border-radius:50%;border:2px solid rgba(212,52,47,.3);background:rgba(212,52,47,.1);display:flex"><span class="mi" style="font-size:48px;color:var(--danger500)">error_outline</span></div><div style="margin-top:24px;font-size:20px;font-weight:600">Error al cargar proyectos</div><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.</div><button style="margin-top:32px;padding:12px 24px;border-radius:12px;background:var(--brand);color:var(--dp);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px" onclick="go(tab)"><span class="mi" style="font-size:20px">refresh</span>Reintentar</button></div>`;
+function fld(l,id,d){return `<div style="flex:1"><div style="color:var(--n300);font-size:13px;font-weight:500">${l}</div><div style="height:15px"></div><button class="fld" onclick="pick('${id}')"><span style="flex:1">${f(d)}</span><span class="mi" style="font-size:20px;color:var(--n400)">calendar_today</span></button></div>`}
+function pick(id){const i=document.createElement('input');i.type='date';i.style.cssText='position:fixed;opacity:0';document.body.appendChild(i);i.onchange=()=>{const p=i.value.split('-').map(Number);const n=new Date(p[0],p[1]-1,p[2]);if(id=='1')d1=n;else d2=n;render();i.remove()};try{i.showPicker()}catch(e){i.focus()}}
+function render(){
+ tA.classList.toggle('on',tab=='A');tC.classList.toggle('on',tab=='C');
+ fechas.innerHTML=tab=='C'?`<div style="display:flex;gap:12px">${fld('Fecha inicial','1',d1)}${fld('Fecha final','2',d2)}</div><button onclick="consultar()" style="margin-top:16px;width:100%;padding:12px;border-radius:12px;background:var(--brand);color:var(--dp);font-weight:600;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px"><span class="mi" style="font-size:20px">search</span>Consultar</button>`:'';
+ const list=tab=='A'?ab:ce;
+ body.innerHTML= st=='load'?shim(): st=='empty'?empty(): st=='err'?err(): title(list.length)+`<div style="padding:8px 16px 16px">${list.map(card).join('')}</div>`;
+ toast.style.display=st=='fechas'?'flex':'none';
+ document.querySelectorAll('.sw').forEach(b=>b.classList.toggle('on',b.dataset.k==cur()));
+}
+function consultar(){ if(d1>d2){st='fechas';render();return} st='ok';render()}
+function cur(){return st=='ok'?tab:st}
+function go(k){
+ if(k=='A'){tab='A';st='ok'}
+ else if(k=='C'){tab='C';st='ok';d1=hoy;d2=fin}
+ else if(k=='load')st='load'; else if(k=='empty')st='empty'; else if(k=='err')st='err';
+ else if(k=='fechas'){tab='C';d1=new Date(2026,11,10);d2=hoy;st='fechas'}
+ render();
+}
+[['A','Abiertos'],['C','Cerrados'],['load','Cargando'],['empty','Vacío'],['err','Error'],['fechas','Fechas inválidas']].forEach(function(p){const b=document.createElement('button');b.className='sw';b.dataset.k=p[0];b.textContent=p[1];b.onclick=()=>go(p[0]);sw.appendChild(b)});
+tA.onclick=()=>go('A');tC.onclick=()=>go('C');
+render();
+</script></body></html>

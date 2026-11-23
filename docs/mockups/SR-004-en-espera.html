@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>En espera · prototipo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* AppColors (lib/core/config/theme/app_colors.dart) */
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--n200:#E3E8EF;--n300:#CDD5DF;--n400:#9AA4B2;--n500:#697586;--n600:#4B5565;--n700:#364152;--n800:#202939;--brand:#A1FF0A;--info500:#0062CC;--info300:#2A8DF7;--danger400:#FF3E38;--danger500:#D4342F;--ok400:#03A85D}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal;font-style:normal}
+.phone{width:390px;height:780px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+/* Tarjeta: marco de la tarjeta de Cierres OP */
+.card{background:linear-gradient(135deg,var(--ds),rgba(27,43,58,.8));border:1px solid rgba(0,98,204,.3);border-radius:16px;box-shadow:0 3px 6px rgba(32,41,57,.35);overflow:hidden}
+/* Selector de filtro (el de PCC Op por Cerrar) */
+.sel{display:flex;align-items:center;width:100%;padding:12px;border-radius:10px;background:var(--dp);border:1px solid var(--n700);text-align:left}
+.sel.on{border:1.5px solid rgba(161,255,10,.5)}
+.sel.bad{border:1.5px solid rgba(255,62,56,.7)}
+.sel .ico{padding:6px;border-radius:6px;background:rgba(54,65,82,.3);color:var(--n400);font-size:18px;display:flex}
+.sel.on .ico{background:rgba(161,255,10,.2);color:var(--brand)}
+.sel.bad .ico{background:rgba(255,62,56,.15);color:var(--danger400)}
+.sh{background:rgba(54,65,82,.6);border-radius:8px}
+@keyframes pulse2{0%,100%{opacity:.3}50%{opacity:1}} .shimmer{animation:pulse2 1.5s ease-in-out infinite}
+.sw{padding:6px 12px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:13px}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+#toast{position:absolute;left:16px;right:16px;bottom:24px;background:var(--danger500);border-radius:16px;padding:14px 16px;display:none;gap:12px;align-items:center;z-index:30;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+#sheetBg{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+#sheet{position:absolute;left:0;right:0;bottom:0;height:75%;background:var(--dp);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}
+.opt{display:flex;align-items:center;width:100%;padding:16px;border-radius:12px;background:var(--ds);border:1px solid rgba(54,65,82,.3);margin-bottom:8px;font-size:15px;text-align:left}
+.opt.on{background:rgba(161,255,10,.15);border:2px solid var(--brand);color:var(--brand);font-weight:600}
+#zoom{position:absolute;inset:0;background:rgba(0,0,0,.87);display:none;z-index:40;padding:20px;align-items:center;justify-content:center}
+/* Desplegable en línea de Tipo de espera (DropdownButton: el menú se abre pegado debajo del campo) */
+.dd{position:relative}
+.ddm{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--ds);border:1px solid var(--n700);border-radius:10px;box-shadow:0 8px 16px rgba(0,0,0,.45);overflow:hidden;z-index:10}
+.ddm button{display:flex;align-items:center;width:100%;height:48px;padding:0 16px;font-size:14px;font-weight:500;text-align:left}
+.ddm button.on{background:rgba(161,255,10,.12);color:var(--brand);font-weight:600}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+<div class="w-72">
+  <h1 class="text-lg font-semibold mb-1">Producto · En espera</h1>
+  <p class="text-sm text-slate-400 mb-4">Referencias que están en espera (congeladas o en zona franca), por marca y género. Solo consulta, sin acciones.</p>
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Estado</p>
+  <div class="flex flex-wrap gap-2" id="sw"></div>
+  <div class="text-xs text-slate-400 mt-6 leading-relaxed">
+    <p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+    <p>· Al entrar no consulta: Marca está en «Todas»; Género y Tipo de espera están vacíos y hay que escogerlos.</p>
+    <p class="mt-1">· Si falta Género o Tipo de espera, sale el aviso rojo y el campo que falta se marca en rojo.</p>
+    <p class="mt-1">· Al consultar, los filtros se pliegan. Aparece el botón de filtros arriba a la derecha (verde cuando están abiertos) y el conteo debajo.</p>
+    <p class="mt-1">· «Stock tienda» con los días de traslado solo sale cuando la referencia tiene stock en tienda.</p>
+    <p class="mt-1">· El stock se muestra tal como llega, sin puntos de miles.</p>
+    <p class="mt-1">· Al tocar una foto se ve en grande. Las referencias sin foto no se abren.</p>
+    <p class="font-semibold text-slate-200 mt-3 mb-1">De dónde sale cada parte</p>
+    <p>Barra de arriba, selectores de Marca y Género con su hoja con buscador, botón «Consultar», conteo, aviso rojo, vacío, error y botón de filtros: como PCC Op por Cerrar. Tarjeta, foto vertical completa, «Sin foto» y foto en grande: como la tarjeta de Cierres OP, sin la franja de acciones ni la grilla de cifras.</p>
+    <p class="font-semibold text-slate-200 mt-3 mb-1">Cambia respecto a los componentes reales</p>
+    <p>· El selector de PCC Op por Cerrar siempre tiene «Todas». Género y Tipo de espera necesitan un estado «sin escoger» (texto gris «Seleccione…») y un borde rojo cuando faltan; la hoja de Género no lleva «Todas».</p>
+    <p class="mt-1">· Tipo de espera no abre hoja: es un desplegable en línea con «Congelado» y «Zona Franca», con el mismo aspecto de campo que los otros selectores.</p>
+    <p class="mt-1">· El aviso rojo de PCC Op por Cerrar dice «Error»; aquí dice «Alerta», como la app anterior.</p>
+    <p class="mt-1">· La carga dibuja tarjetas con la foto vertical a la izquierda (la de Cierres OP aún dibuja la foto a lo ancho).</p>
+  </div>
+</div>
+
+<div class="phone" id="ph">
+  <!-- AppBar (PccOpPorCerrarPage._buildAppBar) -->
+  <div style="background:var(--dp);height:56px;display:flex;align-items:center;padding:0 4px;flex:none">
+    <span class="mi" style="font-size:22px;padding:13px">arrow_back_ios</span>
+    <span class="flex-1 font-semibold" style="font-size:20px;margin-left:4px">En espera</span>
+    <span id="btnFiltros"></span>
+    <button class="mi" style="font-size:24px;padding:12px" title="Actualizar" onclick="refrescar()">refresh</button>
+  </div>
+  <div id="root" class="flex-1 flex flex-col" style="min-height:0"></div>
+
+  <div id="toast"><span class="mi" style="font-size:26px;color:#FFE5E5">error_outline</span><div><div class="font-bold" style="font-size:16px">Alerta</div><div class="font-medium" style="font-size:14px" id="toastMsg"></div></div></div>
+
+  <div id="sheetBg" onclick="if(event.target===this)cerrarSheet()">
+    <div id="sheet">
+      <div style="padding:20px;background:var(--ds);border-bottom:1px solid var(--n700);border-radius:20px 20px 0 0">
+        <div style="width:40px;height:4px;border-radius:2px;background:var(--n600);margin:0 auto 16px"></div>
+        <div class="flex items-center">
+          <span id="shIco" class="mi" style="padding:8px;border-radius:8px;background:linear-gradient(90deg,var(--brand),rgba(161,255,10,.7));color:#202939;font-size:20px"></span>
+          <span id="shTit" class="flex-1" style="margin-left:12px;font-size:16px;font-weight:700"></span>
+          <button class="mi" style="font-size:24px;padding:8px" onclick="cerrarSheet()">close</button>
+        </div>
+        <div id="shBusca" class="flex items-center" style="margin-top:16px;background:var(--dp);border:1px solid var(--n700);border-radius:12px;padding:0 12px">
+          <span class="mi" style="font-size:22px;color:var(--brand)">search</span>
+          <input id="shQ" placeholder="Buscar..." autocomplete="off" style="flex:1;background:transparent;outline:none;padding:14px 12px;font-size:15px;color:#fff" oninput="pintarOpciones()">
+        </div>
+      </div>
+      <div id="shList" class="sc flex-1" style="padding:8px 16px 16px"></div>
+    </div>
+  </div>
+
+  <!-- Foto en grande (CierreOpCard._mostrarImagenAmpliada) -->
+  <div id="zoom" onclick="if(event.target===this)cerrarZoom()">
+    <div id="zoomImg" style="width:100%;height:100%;display:flex;align-items:center;justify-content:center"></div>
+    <button onclick="cerrarZoom()" style="position:absolute;top:24px;right:24px;padding:8px;border-radius:50%;background:rgba(0,0,0,.54);display:flex"><span class="mi" style="font-size:24px">close</span></button>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+
+/* Opciones de los filtros: marcas y géneros salen de los servicios que ya existen; «Todas» se agrega en la app solo para Marca.
+   Tipo de espera es una lista fija. */
+const OPC={
+ marca:{t:'Marca',ico:'business',items:['Baguer','Ragged'],todas:true},
+ genero:{t:'Género',ico:'people',items:['Hombre','Mujer','Unisex'],todas:false,vacio:'Seleccione el género'},
+ tipo:{t:'Tipo de espera',ico:'hourglass_top',items:['Congelado','Zona Franca'],todas:false,vacio:'Seleccione el tipo de espera'}};
+
+/* Una fila por referencia. foto: [tono claro, tono oscuro, forma] (v = vertical, c = cuadrada), o null = sin foto.
+   stock y tienda llegan como texto; dias es número. */
+const REFS=[
+ {ref:'2104587',marca:'Baguer',gen:'Mujer',tipo:'Congelado',nom:'Jean skinny tiro alto azul medio',stock:'48',tienda:'Si',dias:3,foto:['#c9d6e8','#6f8fbf','v'],ico:'checkroom'},
+ {ref:'2104612',marca:'Baguer',gen:'Mujer',tipo:'Congelado',nom:'Jean mom fit desgastado con rotos',stock:'15840',tienda:'No',dias:0,foto:['#d6dde8','#47618c','v'],ico:'checkroom'},
+ {ref:'3201190',marca:'Ragged',gen:'Mujer',tipo:'Congelado',nom:'Camisa oversize en dril manga larga',stock:'126',tienda:'Si',dias:12,foto:['#ece7de','#b8ad98','c'],ico:'checkroom'},
+ {ref:'2105033',marca:'Baguer',gen:'Mujer',tipo:'Congelado',nom:'Blusa manga globo en lino',stock:'7',tienda:'No',dias:0,foto:null},
+ {ref:'2105120',marca:'Baguer',gen:'Mujer',tipo:'Congelado',nom:'Chaqueta de jean oversize índigo',stock:'310',tienda:'Si',dias:1,foto:['#cfd8e6','#34496d','v'],ico:'checkroom'},
+ {ref:'3201544',marca:'Ragged',gen:'Mujer',tipo:'Congelado',nom:'Camiseta básica cuello redondo negra',stock:'2',tienda:'No',dias:0,foto:['#5b6270','#1d2129','v'],ico:'checkroom'},
+ {ref:'3201602',marca:'Ragged',gen:'Hombre',tipo:'Congelado',nom:'Jean recto clásico índigo oscuro',stock:'540',tienda:'Si',dias:5,foto:['#c3cddd','#2c3d5c','v'],ico:'checkroom'},
+ {ref:'3201733',marca:'Ragged',gen:'Hombre',tipo:'Zona Franca',nom:'Camisa oxford manga larga blanca',stock:'2400',tienda:'No',dias:0,foto:['#f2f2ef','#c9c9c2','v'],ico:'checkroom'},
+ {ref:'2105201',marca:'Baguer',gen:'Mujer',tipo:'Zona Franca',nom:'Vestido camisero en denim liviano',stock:'64',tienda:'Si',dias:8,foto:['#d4dcea','#5d79a6','v'],ico:'checkroom'},
+ {ref:'2105288',marca:'Baguer',gen:'Hombre',tipo:'Zona Franca',nom:'Jogger cargo en gabardina',stock:'180',tienda:'No',dias:0,foto:['#e2ddd3','#8a7f6a','v'],ico:'checkroom'}];
+
+let st='ini', formVisible=true, ddAbierto=false;
+let sel={marca:null,genero:null,tipo:null}, faltan=[];
+let filas=[], sheetKey=null, toastT=null;
+
+/* ---------- filtros ---------- */
+function selector(k){const o=OPC[k],v=sel[k];
+ const vacio=v==null&&!o.todas, bad=faltan.includes(k);
+ const cls=bad?'bad':(v!=null?'on':'');
+ const txt=v!=null?v:(o.todas?'Todas':o.vacio);
+ return `<button class="sel ${cls}" onclick="abrirSheet('${k}')"><span class="ico mi">${o.ico}</span><span style="flex:1;margin-left:12px;min-width:0"><span style="display:block;color:var(--n400);font-size:11px;font-weight:500">${o.t}</span><span style="display:block;margin-top:2px;font-size:14px;font-weight:${vacio?500:600};color:${vacio?'var(--n500)':'#fff'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${txt}</span></span><span class="mi" style="font-size:16px;color:var(--n400)">arrow_forward_ios</span></button>`}
+/* Desplegable en línea: mismo campo que el selector, flecha hacia abajo y menú pegado debajo */
+function desplegable(){const o=OPC.tipo,v=sel.tipo,bad=faltan.includes('tipo');
+ const cls=bad?'bad':(v!=null?'on':'');
+ return `<div class="dd"><button class="sel ${cls}" onclick="event.stopPropagation();ddAbierto=!ddAbierto;render()"><span class="ico mi">${o.ico}</span><span style="flex:1;margin-left:12px;min-width:0"><span style="display:block;color:var(--n400);font-size:11px;font-weight:500">${o.t}</span><span style="display:block;margin-top:2px;font-size:14px;font-weight:${v?600:500};color:${v?'#fff':'var(--n500)'};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${v??o.vacio}</span></span><span class="mi" style="font-size:24px;color:var(--n400)">${ddAbierto?'arrow_drop_up':'arrow_drop_down'}</span></button>
+ ${ddAbierto?`<div class="ddm">${o.items.map(x=>`<button class="${x==v?'on':''}" onclick="event.stopPropagation();elegirTipo('${x}')"><span style="flex:1">${x}</span>${x==v?'<span class="mi" style="font-size:20px">check</span>':''}</button>`).join('')}</div>`:''}</div>`}
+function filtros(){return `<div style="padding:16px 16px 0">
+ <div style="display:flex;flex-direction:column;gap:12px">${selector('marca')}${selector('genero')}${desplegable()}</div>
+ <button onclick="consultar()" style="margin-top:16px;width:100%;padding:12px;border-radius:12px;background:var(--brand);color:var(--dp);font-weight:600;font-size:14px;display:flex;justify-content:center;align-items:center;gap:8px"><span class="mi" style="font-size:20px">search</span>Consultar</button></div>`}
+
+/* Conteo pequeño debajo de los filtros (PccOpBarraResultados) */
+function conteo(){const n=filas.length;return `<div style="padding:8px 16px 0;font-size:12px;font-weight:500;color:var(--n300);flex:none">${n} referencia${n!=1?'s':''} encontrada${n!=1?'s':''}</div>`}
+
+/* ---------- tarjeta ---------- */
+function fotoSim(o,w,h,big){
+ const sq=o.foto[2]=='c';
+ /* La foto se muestra completa: una foto cuadrada deja bandas oscuras arriba y abajo */
+ const iw=sq?w:w, ih=sq?w:h;
+ return `<div style="width:${iw}px;height:${ih}px;background:radial-gradient(circle at 50% 38%,${o.foto[0]},${o.foto[1]});display:flex;align-items:center;justify-content:center"><span class="mi" style="font-size:${Math.round(iw*.7)}px;color:rgba(13,27,42,.28)">${o.ico}</span></div>`}
+function foto(o,i){
+ if(!o.foto) return `<div style="width:120px;height:160px;flex:none;background:var(--dp);border-radius:10px;border:1px solid rgba(0,98,204,.2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px"><span class="mi" style="font-size:36px;color:var(--n600)">image_not_supported</span><span style="font-size:11px;color:var(--n500);font-weight:500">Sin foto</span></div>`;
+ return `<button onclick="abrirZoom(${i})" style="width:120px;height:160px;flex:none;border-radius:10px;overflow:hidden;background:var(--dp);display:flex;align-items:center;justify-content:center">${fotoSim(o,120,160)}</button>`}
+function filaValor(l,v,c){return `<div style="display:flex;align-items:center;padding:2px 0"><span style="font-size:11px;color:var(--n200)">${l}</span><span style="flex:1;text-align:right;font-size:13px;font-weight:700;color:${c};white-space:nowrap">${v}</span></div>`}
+function stockTienda(o){
+ if(o.tienda!=='Si')return '';
+ return `<div style="margin-top:8px;display:inline-flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border-radius:8px;background:rgba(0,98,204,.18);border:1px solid rgba(42,141,247,.45)"><span class="mi" style="font-size:14px;color:var(--info300)">storefront</span><span style="font-size:11px;font-weight:600;color:#fff">Stock tienda</span><span style="padding:2px 8px;border-radius:6px;background:var(--dp);font-size:11px;font-weight:600;color:var(--n200)">${o.dias} ${o.dias==1?'día':'días'}</span></div>`}
+function tarjeta(o,i){return `<div class="card"><div style="padding:12px;display:flex;gap:12px;align-items:flex-start">
+ ${foto(o,i)}
+ <div style="flex:1;min-width:0">
+  <div style="font-size:11px;font-weight:600;color:var(--brand);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${o.marca}</div>
+  <div style="font-size:14px;font-weight:700;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">${o.nom}</div>
+  <div style="font-size:11px;color:var(--n400)">Ref. ${o.ref}</div>
+  <div style="margin-top:8px">${filaValor('Stock',o.stock,'var(--ok400)')}</div>
+  ${stockTienda(o)}
+ </div></div></div>`}
+
+/* ---------- estados del cuerpo (calcados de PCC Op por Cerrar) ---------- */
+function inicial(){return `<div class="flex flex-col items-center text-center" style="padding:40px 32px"><span class="mi" style="font-size:40px;color:var(--n500)">filter_alt</span><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">Escoge el género y el tipo de espera, y toca «Consultar» para ver las referencias en espera.</div></div>`}
+function shim(){return `<div class="shimmer" style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px">${[1,2,3].map(()=>`<div class="card" style="box-shadow:0 2px 8px rgba(32,41,57,.3)"><div style="padding:12px;display:flex;gap:12px"><div style="width:120px;height:160px;border-radius:10px;background:rgba(54,65,82,.6);flex:none"></div><div style="flex:1"><div class="sh" style="width:56px;height:11px"></div><div class="sh" style="margin-top:8px;width:100%;height:16px"></div><div class="sh" style="margin-top:6px;width:70%;height:16px"></div><div class="sh" style="margin-top:8px;width:80px;height:11px"></div><div style="display:flex;justify-content:space-between;margin-top:14px"><div class="sh" style="width:40px;height:11px"></div><div class="sh" style="width:44px;height:14px"></div></div><div class="sh" style="margin-top:12px;width:140px;height:26px"></div></div></div></div>`).join('')}</div>`}
+function vacio(){return `<div class="flex flex-col items-center text-center" style="padding:40px 32px"><div style="padding:32px;border-radius:50%;border:2px solid var(--n600);background:rgba(54,65,82,.1);display:flex"><span class="mi" style="font-size:64px;color:var(--n500)">inbox</span></div><div style="margin-top:24px;font-size:20px;font-weight:600">No hay referencias en espera</div><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">No hay referencias en espera con esa marca, género y tipo de espera.</div></div>`}
+function err(){return `<div class="flex flex-col items-center text-center" style="padding:40px 32px"><div style="padding:24px;border-radius:50%;border:2px solid rgba(212,52,47,.3);background:rgba(212,52,47,.1);display:flex"><span class="mi" style="font-size:48px;color:var(--danger500)">error_outline</span></div><div style="margin-top:24px;font-size:20px;font-weight:600">Error al cargar las referencias</div><div style="margin-top:12px;font-size:14px;color:var(--n300);line-height:1.5">No se pudo conectar con el servidor. Revisa tu conexión e intenta de nuevo.</div><button style="margin-top:32px;padding:12px 24px;border-radius:12px;background:var(--brand);color:var(--dp);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px" onclick="cargar()"><span class="mi" style="font-size:20px">refresh</span>Reintentar</button></div>`}
+
+function contenido(){
+ if(st=='ini')return inicial();
+ if(st=='load')return shim();
+ if(st=='err')return err();
+ if(!filas.length)return vacio();
+ return `<div style="padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px">${filas.map(tarjeta).join('')}</div>`}
+
+function render(){
+ /* Tras consultar, los filtros se pliegan y se abren con el botón del AppBar */
+ const plegable=(st=='ok'||st=='empty'||st=='err');
+ $('btnFiltros').innerHTML=plegable?`<button class="mi" title="${formVisible?'Ocultar filtros':'Filtros'}" onclick="formVisible=!formVisible;render()" style="font-size:24px;padding:12px;color:${formVisible?'var(--brand)':'#fff'}">${formVisible?'filter_alt_off':'filter_alt'}</button>`:'';
+ $('root').innerHTML=((!plegable||formVisible)?`<div style="flex:none">${filtros()}</div>`:'')+(plegable?conteo():'<div style="height:8px;flex:none"></div>')+`<div class="sc flex-1" style="min-height:0">${contenido()}</div>`;
+ document.querySelectorAll('#sw .sw').forEach(b=>b.classList.toggle('on',b.dataset.k==cur));
+}
+let cur='ini';
+
+/* ---------- acciones ---------- */
+const MSG={genero:'Debe seleccionar el género',tipo:'Debe seleccionar el tipo de espera'};
+function consultar(){
+ ddAbierto=false;
+ faltan=['genero','tipo'].filter(k=>sel[k]==null);
+ if(faltan.length){mostrarToast(MSG[faltan[0]]);render();return}
+ cargar();
+}
+function filtrar(){return REFS.filter(o=>(sel.marca==null||o.marca==sel.marca)&&o.gen==sel.genero&&o.tipo==sel.tipo)}
+function cargar(){st='load';formVisible=false;faltan=[];render();clearTimeout(window._lt);window._lt=setTimeout(()=>{filas=filtrar();st=filas.length?'ok':'empty';render()},1200)}
+function refrescar(){if(st=='ini')return;cargar()}
+function mostrarToast(m){$('toastMsg').textContent=m;$('toast').style.display='flex';clearTimeout(toastT);toastT=setTimeout(()=>$('toast').style.display='none',4000)}
+function abrirSheet(k){ddAbierto=false;render();sheetKey=k;const o=OPC[k];$('shIco').textContent=o.ico;$('shTit').textContent='Seleccionar '+o.t.toLowerCase();$('shQ').value='';
+pintarOpciones();$('sheetBg').style.display='block'}
+function cerrarSheet(){$('sheetBg').style.display='none'}
+function pintarOpciones(){const o=OPC[sheetKey],q=$('shQ').value.toLowerCase();
+ const actual=sel[sheetKey]??(o.todas?'Todas':null);
+ const items=[...(o.todas?['Todas']:[]),...o.items].filter(x=>x.toLowerCase().includes(q));
+ $('shList').innerHTML=items.length?items.map(x=>`<button class="opt ${x==actual?'on':''}" onclick="elegir('${x}')"><span style="flex:1">${x}</span>${x==actual?'<span class="mi" style="font-size:20px;color:var(--brand)">check_circle</span>':''}</button>`).join(''):`<div class="flex flex-col items-center" style="padding:60px 0"><span class="mi" style="font-size:64px;color:var(--n600)">search_off</span><div style="margin-top:16px;font-size:16px;font-weight:600">No se encontraron resultados</div></div>`}
+function elegir(x){sel[sheetKey]=(x=='Todas'&&OPC[sheetKey].todas)?null:x;faltan=faltan.filter(k=>k!=sheetKey);cerrarSheet();render()}
+function elegirTipo(x){sel.tipo=x;ddAbierto=false;faltan=faltan.filter(f=>f!='tipo');render()}
+/* Tocar fuera cierra el menú sin cambiar nada */
+$('ph').addEventListener('click',()=>{if(ddAbierto){ddAbierto=false;render()}});
+function abrirZoom(i){const o=filas[i];if(!o||!o.foto)return;const w=330,h=o.foto[2]=='c'?330:440;
+ $('zoomImg').innerHTML=`<div style="width:${w}px;height:${h}px;border-radius:4px;overflow:hidden">${fotoSim(o,w,h,true)}</div>`;$('zoom').style.display='flex'}
+function cerrarZoom(){$('zoom').style.display='none'}
+
+/* ---------- conmutador de estados ---------- */
+function go(k){
+ cur=k;clearTimeout(window._lt);$('toast').style.display='none';cerrarSheet();cerrarZoom();
+ faltan=[];formVisible=false;ddAbierto=false;
+ const consultado={marca:null,genero:'Mujer',tipo:'Congelado'};
+ if(k=='ini'){st='ini';formVisible=true;sel={marca:null,genero:null,tipo:null};filas=[]}
+ else if(k=='val'){st='ini';formVisible=true;sel={marca:'Baguer',genero:null,tipo:null};render();consultar();return}
+ else if(k=='load'){st='load';sel={...consultado}}
+ else if(k=='ok'){st='ok';sel={...consultado};filas=filtrar()}
+ else if(k=='abiertos'){st='ok';sel={...consultado};filas=filtrar();formVisible=true}
+ else if(k=='empty'){st='empty';sel={marca:null,genero:'Unisex',tipo:'Zona Franca'};filas=[]}
+ else if(k=='err'){st='err';sel={...consultado};filas=[]}
+ else if(k=='zoom'){st='ok';sel={...consultado};filas=filtrar();render();abrirZoom(0);return}
+ render();
+}
+[['ini','Inicial'],['val','Falta género o tipo'],['load','Cargando'],['ok','Con datos'],['abiertos','Filtros abiertos tras consultar'],['empty','Vacío'],['err','Error'],['zoom','Foto en grande']].forEach(p=>{const b=document.createElement('button');b.className='sw';b.dataset.k=p[0];b.textContent=p[1];b.onclick=()=>go(p[0]);$('sw').appendChild(b)});
+render();
+</script></body></html>

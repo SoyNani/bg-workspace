@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AC-001-1 · Filtro por estado de gestión</title>
+<script src="https://cdn.tailwindcss.com/3.4.1"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
+<style>
+  :root{--bg:#0D1B2A;--card:#121926;--sec:#1B2B3A;--n200:#E3E8EF;--info:#55A4F8;--lime:#A1FF0A}
+  body{background:#05090f;font-family:Poppins,sans-serif;color:#fff;margin:0}
+  .ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;display:inline-block;white-space:nowrap;-webkit-font-smoothing:antialiased}
+  .phone{width:390px;height:780px;background:var(--bg);border-radius:36px;border:8px solid #1b2433;overflow:hidden;position:relative;flex:none;display:flex;flex-direction:column}
+  .appbar{height:56px;flex:none;display:flex;align-items:center;padding:0 8px 0 4px;border-bottom:1px solid rgba(255,255,255,.06)}
+  .chip{flex:1;display:flex;align-items:center;gap:6px;padding:10px 12px;border-radius:10px;background:rgba(85,164,248,.08);border:1px solid rgba(85,164,248,.25)}
+  .card{background:var(--card);border-radius:14px;border:1px solid rgba(255,255,255,.05);margin-bottom:10px;display:flex;overflow:hidden}
+  .estchips{display:flex;gap:8px;overflow-x:auto;padding:8px 16px 4px;scrollbar-width:none}
+  .estchips::-webkit-scrollbar{display:none}
+  .ech{flex:none;padding:6px 12px;border-radius:8px;font-size:13px;font-weight:600;background:var(--sec);color:var(--n200);cursor:pointer;user-select:none}
+  .ech.on{background:var(--lime);color:var(--bg)}
+  .fbtn{position:relative;flex:none;width:50px;border-radius:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:rgba(85,164,248,.08);border:1px solid rgba(255,255,255,.08)}
+  .fbtn.act{background:rgba(161,255,10,.12);border-color:rgba(161,255,10,.45)}
+  .dot{position:absolute;top:9px;right:10px;width:8px;height:8px;border-radius:50%;background:var(--lime)}
+  .scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+  .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--sec);border-radius:20px 20px 0 0;padding:10px 0 24px;animation:up .25s ease-out}
+  @keyframes up{from{transform:translateY(100%)}to{transform:none}}
+  .opt{display:flex;align-items:center;gap:12px;padding:14px 20px;cursor:pointer;font-size:15px}
+  .opt.on{color:var(--lime);font-weight:600}
+  .spin{animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+  .tab{padding:6px 12px;border-radius:8px;font-size:13px;border:1px solid #2a3647;color:#9AA4B2;cursor:pointer}
+  .tab.on{background:#55A4F8;color:#0D1B2A;border-color:#55A4F8;font-weight:600}
+  .note{font-size:12px;color:#9AA4B2;max-width:390px;line-height:1.5}
+  input.q{background:transparent;border:0;outline:0;color:#fff;font-size:14px;flex:1;font-family:Poppins}
+  input.q::placeholder{color:rgba(255,255,255,.4)}
+</style>
+</head>
+<body class="p-6">
+<h1 class="text-xl font-semibold mb-1">RR. HH. Logs de inactivación: filtro por estado de gestión</h1>
+<p class="note mb-4" style="max-width:900px">Mockup de AC-001-1. Datos de ejemplo. Lo único nuevo es la fila de estados debajo del buscador. El encabezado, las fechas, el buscador y la tarjeta están calcados de la vista actual (<code>feature/AC-001</code> @ 47240103). La pantalla es interactiva: toca los estados y escribe en el buscador.</p>
+
+<div class="flex flex-wrap gap-3 mb-3 items-center">
+  <span class="text-sm text-slate-400 w-28">Variante</span>
+  <span class="tab on" data-g="var" data-v="A">A · Ícono junto al buscador que abre una hoja · aprobada</span>
+  <span class="tab" data-g="var" data-v="B">B · Fila de chips · descartada</span>
+</div>
+<div class="flex flex-wrap gap-3 mb-6 items-center">
+  <span class="text-sm text-slate-400 w-28">Estado de la vista</span>
+  <span class="tab on" data-g="st" data-v="ok">Con datos</span>
+  <span class="tab" data-g="st" data-v="load">Cargando</span>
+  <span class="tab" data-g="st" data-v="empty">Vacío</span>
+  <span class="tab" data-g="st" data-v="err">Error</span>
+</div>
+
+<div class="flex flex-wrap gap-8">
+  <div>
+    <h2 class="text-sm font-semibold mb-2">Logs de inactivación</h2>
+    <div class="phone" id="p"></div>
+  </div>
+  <div class="note" style="max-width:360px">
+    <p class="mb-2" id="nv"></p>
+    <p class="mb-2"><b class="text-white">Conteo.</b> El número de cada estado sale de todo lo cargado en el rango. No cambia con la búsqueda de texto.</p>
+    <p class="mb-2"><b class="text-white">Combinación.</b> La lista y el contador «{n} de {total} registros» aplican el estado y la búsqueda a la vez. Si no queda ningún registro: «Sin resultados».</p>
+    <p class="mb-2"><b class="text-white">Sin gestión</b> agrupa los registros que llegan sin estado. Un estado distinto de ERP o APP solo aparece en Todos.</p>
+    <p class="mb-2"><b class="text-white">Al recargar</b> (cambiar Desde/Hasta o tocar ↻) se mantiene el estado elegido.</p>
+    <p><b class="text-white">Cargando, vacío y error:</b> en A el ícono queda apagado y no abre la hoja; en B la fila de chips no se muestra.</p>
+  </div>
+</div>
+
+<script>
+const S={var:'A',st:'ok',est:'Todos',q:'',sheet:false};
+const ic=(n,s,c)=>`<span class="ms" style="font-size:${s}px;color:${c||'inherit'}">${n}</span>`;
+const appbar=t=>`<div class="appbar">${ic('arrow_back_ios_new',20,'#fff')}<span class="ml-4 flex-1" style="font-size:18px;font-weight:600">${t}</span></div>`;
+const D=[
+ {n:'ROJAS PINEDA LUISA FERNANDA',nit:'1036452871',cod:'10458',nom:'QUINCENAL ADMINISTRATIVA',c:'1203',cn:'CEDI MEDELLÍN',fi:'2026-11-14  07:42',ffr:'2026-12-31',jefe:'HENAO RESTREPO JUAN DAVID',ing:'2025-02-03',est:null},
+ {n:'MARTINEZ OSPINA CARLOS ANDRES',nit:'71789230',cod:'09871',nom:'QUINCENAL OPERATIVA',c:'1105',cn:'PRODUCCIÓN ITAGÜÍ',fi:'2026-11-12  06:15',ffr:'2027-01-15',jefe:'ZAPATA MEJIA CLAUDIA',ing:'2023-07-18',est:'ERP'},
+ {n:'GOMEZ VILLA SANDRA MILENA',nit:'43987115',cod:'11203',nom:'QUINCENAL COMERCIAL',c:'1310',cn:'TIENDA ENVIGADO',fi:'2026-11-09  08:03',ffr:'2027-04-20',jefe:'CARDONA LÓPEZ ANDRÉS FELIPE',ing:'2024-09-09',est:'APP'},
+ {n:'CASTAÑO RIOS JUAN PABLO',nit:'1017234556',cod:'11877',nom:'QUINCENAL OPERATIVA',c:'1203',cn:'CEDI MEDELLÍN',fi:'2026-11-03  07:10',ffr:'2026-11-30',jefe:'HENAO RESTREPO JUAN DAVID',ing:'2025-06-16',est:null},
+ {n:'PEREZ MUÑOZ ANGELA MARIA',nit:'32456789',cod:'08765',nom:'QUINCENAL ADMINISTRATIVA',c:'1001',cn:'ADMINISTRACIÓN',fi:'2026-10-28  09:30',ffr:'2027-02-28',jefe:'OCAMPO GIRALDO DIANA',ing:'2022-03-01',est:'ERP'},
+ {n:'SERNA ARANGO FELIPE',nit:'98765432',cod:'12011',nom:'QUINCENAL COMERCIAL',c:'1312',cn:'TIENDA LAURELES',fi:'2026-10-21  07:55',ffr:'2027-03-15',jefe:'CARDONA LÓPEZ ANDRÉS FELIPE',ing:'2024-11-25',est:null}
+];
+const EST=['Todos','Sin gestión','ERP','APP'];
+const norm=e=>(e||'').trim().toUpperCase();
+const enEstado=(r,e)=>e==='Todos'||(e==='Sin gestión'?norm(r.est)==='':norm(r.est)===e);
+const fmtNit=s=>s.replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+function card(r){
+  const g=norm(r.est)!=='';const bar=g?'#A1FF0A':'#55A4F8';const est=g?r.est.trim():'Sin gestión';
+  const row=(i,k,v,vc)=>`<div class="flex items-start gap-1.5" style="font-size:13px;color:rgba(255,255,255,.8)"><span style="margin-top:3px">${ic(i,12,'rgba(255,255,255,.38)')}</span><span><b>${k}:</b><span style="${vc?'color:'+vc:''}"> ${v}</span></span></div>`;
+  return `<div class="card"><div style="width:4px;background:${bar};flex:none"></div><div style="padding:12px 14px">
+   <div style="font-size:14px;font-weight:600">${r.n}</div>
+   <div style="font-size:12px;color:rgba(255,255,255,.8);margin-top:2px">NIT ${fmtNit(r.nit)}</div>
+   <div class="mt-2.5 space-y-[3px]">${row('assignment_turned_in','Estado gestión',est,'#A1FF0A')}${row('event_busy','Inactivado',r.fi)}${row('person_outline','Jefe',r.jefe)}${row('badge','Código',r.cod)}${row('business','Centro de costos',r.c+' - '+r.cn)}${row('payments','Nómina',r.nom)}${row('login','Ingreso',r.ing)}${row('event','Fin contrato',r.ffr)}</div>
+  </div></div>`;
+}
+function matchQ(r,q){if(!q)return true;q=q.toLowerCase().replace(/\./g,'');return [r.nit,r.n,r.cod,r.c,r.cn].some(x=>String(x).toLowerCase().includes(q))}
+function render(){
+  const filters=`<div style="padding:16px 16px 4px" class="flex gap-2.5">
+    ${['Desde|2026-10-19|19/10/2026','Hasta|2026-11-18|18/11/2026'].map(x=>{const[a,,b]=x.split('|');return `<div class="chip">${ic('calendar_today',13,'rgba(85,164,248,.8)')}<div><div style="font-size:10px;font-weight:500;color:rgba(255,255,255,.45)">${a}</div><div style="font-size:12px;font-weight:600">${b}</div></div></div>`}).join('')}
+    <div style="padding:10px;border-radius:10px;background:rgba(85,164,248,.1);border:1px solid rgba(85,164,248,.25)">${ic('refresh',18,S.st==='load'?'rgba(255,255,255,.24)':'#55A4F8')}</div></div>`;
+  const A=S.var==='A',act=S.est!=='Todos',ok=S.st==='ok';
+  const fbtn=A?`<div class="fbtn ${act?'act':''}" id="fb" title="Filtrar por estado" style="${ok?'':'opacity:.35;pointer-events:none'}">${ic('filter_list',22,act?'#A1FF0A':'#55A4F8')}${act?'<span class="dot"></span>':''}</div>`:'';
+  const search=`<div style="padding:8px 16px 4px" class="flex gap-2"><div class="flex-1 flex items-center gap-2 px-3 py-3 rounded-xl" style="background:rgba(85,164,248,.08);border:1px solid rgba(255,255,255,.08)">${ic('search',20,'#55A4F8')}<input class="q" id="q" placeholder="NIT, nombre, código, centro..." value="${S.q}" style="min-width:0">${S.q?`<span id="qx" style="cursor:pointer">${ic('close',18,'rgba(255,255,255,.4)')}</span>`:''}</div>${fbtn}</div>`;
+  let body='';
+  if(S.st==='ok'){
+    const chips=A?'':`<div class="estchips">${EST.map(e=>`<span class="ech ${S.est===e?'on':''}" data-e="${e}">${e} (${D.filter(r=>enEstado(r,e)).length})</span>`).join('')}</div>`;
+    const vis=D.filter(r=>enEstado(r,S.est)&&matchQ(r,S.q));
+    const cont=`<div style="padding:4px 20px;font-size:12px;color:rgba(255,255,255,.5)">${vis.length} de ${D.length} registros</div>`;
+    const list=vis.length?`<div style="padding:4px 16px 24px;overflow:auto;flex:1">${vis.map(card).join('')}</div>`
+      :`<div class="flex flex-col items-center pt-24 gap-3">${ic('search_off',52,'rgba(255,255,255,.12)')}<span style="font-size:14px;color:rgba(255,255,255,.35)">Sin resultados</span></div>`;
+    body=chips+cont+list;
+  } else if(S.st==='load'){body=`<div class="flex justify-center pt-40"><div class="spin" style="width:36px;height:36px;border-radius:50%;border:4px solid rgba(85,164,248,.2);border-top-color:#55A4F8"></div></div>`}
+  else if(S.st==='empty'){body=`<div class="flex flex-col items-center pt-32 gap-3">${ic('history_toggle_off',52,'rgba(255,255,255,.12)')}<span style="font-size:14px;color:rgba(255,255,255,.35)">Sin registros en este periodo</span></div>`}
+  else {body=`<div class="flex flex-col items-center pt-24 px-8 text-center"><div style="background:#202939;border-radius:50%;padding:18px">${ic('wifi_off',36,'rgba(255,255,255,.38)')}</div><div class="mt-4" style="font-size:16px;font-weight:600">No se pudo cargar</div><div class="mt-1.5" style="font-size:12px;color:rgba(255,255,255,.4)">Demasiadas solicitudes. Intenta de nuevo en unos segundos.</div><div class="mt-5 flex items-center gap-1.5" style="padding:10px 20px;border-radius:10px;background:rgba(85,164,248,.1);color:#55A4F8;font-size:14px">${ic('refresh',16)}Reintentar</div></div>`}
+  const sheet=A&&S.sheet&&ok?`<div class="scrim" id="scrim"></div><div class="sheet">
+    <div style="width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 14px"></div>
+    <div style="padding:0 20px 8px;font-size:16px;font-weight:600">Estado de gestión</div>
+    ${EST.map(e=>`<div class="opt ${S.est===e?'on':''}" data-e="${e}">${ic(S.est===e?'radio_button_checked':'radio_button_unchecked',22,S.est===e?'#A1FF0A':'rgba(255,255,255,.4)')}<span class="flex-1">${e}</span><span style="font-size:13px;color:rgba(255,255,255,.5);font-weight:500">${D.filter(r=>enEstado(r,e)).length}</span></div>`).join('')}
+  </div>`:'';
+  const p=document.getElementById('p');p.innerHTML=appbar('Logs de inactivación')+filters+search+body+sheet;
+  p.querySelectorAll('.ech').forEach(c=>c.onclick=()=>{S.est=c.dataset.e;render()});
+  p.querySelectorAll('.opt').forEach(c=>c.onclick=()=>{S.est=c.dataset.e;S.sheet=false;render()});
+  const fb=document.getElementById('fb');if(fb)fb.onclick=()=>{S.sheet=true;render()};
+  const sc=document.getElementById('scrim');if(sc)sc.onclick=()=>{S.sheet=false;render()};
+  document.getElementById('nv').innerHTML=A
+    ?'<b class="text-white">Variante A, ícono y hoja.</b> A la derecha del buscador hay un ícono de filtro. Al tocarlo sube una hoja con Todos, Sin gestión, ERP y APP, cada uno con su número de registros. Elegir uno cierra la hoja y filtra. Tocar fuera la cierra sin cambiar nada. Con un estado distinto de Todos, el ícono se pone verde lima con un punto.'
+    :'<b class="text-white">Variante B, fila de chips.</b> Todos, Sin gestión, ERP y APP debajo del buscador. El seleccionado va en verde lima, como en Sync BD tiendas.';
+  const q=document.getElementById('q');q.oninput=()=>{S.q=q.value;render();const n=document.getElementById('q');n.focus();n.setSelectionRange(n.value.length,n.value.length)};
+  const qx=document.getElementById('qx');if(qx)qx.onclick=()=>{S.q='';render()};
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{S[t.dataset.g]=t.dataset.v;S.sheet=false;document.querySelectorAll(`.tab[data-g=${t.dataset.g}]`).forEach(x=>x.classList.toggle('on',x===t));render()});
+render();
+</script>
+</body>
+</html>
