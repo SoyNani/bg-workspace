@@ -2,10 +2,11 @@
 
 Workspace para trabajar las apps de Baguer con el flujo spec-driven: del requerimiento (REQ) al código auditado, con IA. Trae el **método**: fases, agentes, skills y plantillas de documentos. **Este repo no versiona código**: cada célula agrupa sus repos en `repos/`, y cada uno conserva su propio remoto.
 
-| Célula | Front | Back |
-|---|---|---|
-| `legacy` | `legacy/App` | `legacy/ApiBaguer` |
-| `flutter` | `flutter/MobileBaguer` | `flutter/ConnectionAPI` |
+| Célula | Qué es | Front | Back |
+|---|---|---|---|
+| `legacy` | App interna original (Xamarin) | `legacy/App` | `legacy/ApiBaguer` |
+| `flutter` | Migración de la app interna a Flutter | `flutter/MobileBaguer` | `flutter/ConnectionAPI` |
+| `quac` | App QUAC v2 para clientes de crédito (proyecto AQ) | `quac/app-quac-v2` | `api-quac-v2`, fuera de este workspace |
 
 ```
 appbaguer-workspace/
@@ -29,7 +30,7 @@ appbaguer-workspace/
 Los repos ya están en `repos/` en esta máquina. En una máquina nueva, `bin/instalar.sh` los clona desde `celulas.conf`.
 
 1. Completa `AGENTS.md`: `grep -n '{{\|POR CONFIRMAR' AGENTS.md` muestra lo pendiente.
-2. Abre `claude` y corre `/doc-contexto legacy` y `/doc-contexto flutter`. Crean el `AGENTS.md` de cada repo y actualizan la ficha de la célula.
+2. Abre `claude` y corre `/doc-contexto legacy`, `/doc-contexto flutter` y `/doc-contexto quac`. Crean el `AGENTS.md` de cada repo y actualizan la ficha de la célula.
 3. Haz la verificación de `docs/metodologia/TALLER.md`.
 4. Primer commit del workspace y primer `/iniciar` o `/roadmap`.
 
@@ -49,6 +50,8 @@ Los repos ya están en `repos/` en esta máquina. En una máquina nueva, `bin/in
 Apoyo: `/mockup` corre dentro de `/iniciar` cuando hay pantalla y `/doc-contexto` documenta una célula o un módulo. Con un plan **Reparto: por repo**, cada developer corre `/implementar APP-012 --repo flutter/ConnectionAPI` en su sesión.
 
 Cada fase cierra escribiendo `corte.md` y recomienda sesión nueva. Detalle de cada una: `docs/metodologia/flujos/`.
+
+Los REQ de la célula `quac` usan el prefijo `AQ` (por ejemplo `/iniciar AQ-032 <idea>`). Su repo trabaja con `develop` como rama por defecto, tiene CI en GitHub Actions y fija Flutter con fvm (`fvm flutter …`).
 
 ## Reglas
 
