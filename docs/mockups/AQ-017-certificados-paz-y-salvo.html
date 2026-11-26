@@ -154,8 +154,9 @@ const COMERCIOS = [
   { empresa:2, codigo:'PC', nombre:'POR CUOTAS' },
 ];
 const SAC = {
-  1: { tel:'01 8000 423550 · 300 921 9501', correo:'servicioalcliente@baguer.com.co' },
-  2: { tel:'(607) 7000 225', correo:'contacto@quac.com.co' },
+  'BAGUER': { tel:'01 8000 423550 · 300 921 9501', correo:'servicioalcliente@baguer.com.co' },
+  'POR CUOTAS': { tel:'(607) 7000 225', correo:'contacto@quac.com.co' },
+  'TUAVAL': { tel:'(607) 700 0228', correo:'servicioalcliente@tuaval.com.co' },
 };
 /* «{valor del servicio}»: campo sin valor documentado. Estados: solo los literales de los modelos del PDF. */
 const SV = '{valor del servicio}';
@@ -171,7 +172,8 @@ const DETALLE = {
     { numero:SV, comercio:SV, valorCupo:1500000, saldo:0, estadoCartera:'AL DÍA', estadoCupo:SV, cedidaATuAval:false, fechaCesion:null } ] },
 };
 const CORREO = 'j***@correo.com';
-const RESP_SOLICITAR = { documento:'{documento del servicio}', emailEnmascarado:CORREO, mensaje:null };
+const RESP_SOLICITAR = { emailEnmascarado:CORREO, mensaje:null };
+const TEXTO_PDF_48H = 'Recibirá el documento en su correo dentro del tiempo las siguientes 48 horas.';
 const MSG_EN_CURSO = '{mensaje del servicio}';
 
 /* ═════════ Pestañas: una por pantalla y estado ═════════ */
@@ -192,12 +194,12 @@ const NOTAS = {
   'd-saldo': ['Detalle del comercio','Con saldo pendiente','Se ve la obligación con su saldo. Con saldo también se puede pedir el certificado: el sistema le envía un estado de cuenta.','Número de obligación, comercio, valor del cupo, saldo, estado de cartera y estado del cupo llegan del servicio.','Tarjeta de obligación con las filas del detalle de cartera; explicación y «Te llega por correo» del certificado actual; botón principal.'],
   'd-sinsaldo': ['Detalle del comercio','Sin saldo','Obligación pagada. Al solicitar, el sistema envía el paz y salvo.','Mismos campos del servicio; saldo en cero.','Mismas piezas que «Con saldo».'],
   'd-transferida': ['Detalle del comercio','Con una obligación transferida','POR CUOTAS con dos obligaciones; una pasó a TUAVAL S.A.S. y se marca en su tarjeta con su fecha de cesión. Todas van en un mismo documento.','La marca sale de «cedida a TuAval» y la fecha de cesión de cada obligación.','Tarjeta de obligación con las filas del detalle de cartera; la marca usa la pastilla del detalle de cartera en lavanda.'],
-  'd-error': ['Detalle del comercio','Error al cargar','No se pudieron traer las obligaciones. Se ofrece reintentar y la línea de atención del comercio.','El servicio respondió con error o no respondió.','Tarjeta de resultado (tono «error») y botón secundario «Volver».'],
+  'd-error': ['Detalle del comercio','Error al cargar','No se pudieron traer las obligaciones. Solo se muestra el mensaje y «Reintentar»; para salir está «Volver» arriba.','El servicio respondió con error o no respondió.','Tarjeta de resultado (tono «error»).'],
   's-enviando': ['Solicitar certificado','Enviando','El botón queda gris con un círculo de carga para evitar un doble toque, y no se puede salir de la pantalla.','Se llama al servicio que crea la solicitud.','Botón «Enviando solicitud» del certificado actual.'],
-  's-ok': ['Solicitar certificado','Solicitud recibida','Reemplaza el contenido de la pantalla. Muestra el documento que eligió el sistema, el correo enmascarado y el plazo de 48 horas.','Si el servicio trae un mensaje, se muestra ese; si no, la app arma el texto con el correo enmascarado.','Tarjeta de resultado (tono «ok»), como en el certificado actual.'],
+  's-ok': ['Solicitar certificado','Solicitud recibida','Reemplaza el contenido de la pantalla. Muestra el plazo de 48 horas y el correo enmascarado.','Si el servicio trae un mensaje, se muestra ese; si no, el texto literal del PDF: «Recibirá el documento en su correo dentro del tiempo las siguientes 48 horas». El correo enmascarado llega en la respuesta de solicitar.','Tarjeta de resultado (tono «ok»), como en el certificado actual.'],
   's-encurso': ['Solicitar certificado','Ya hay una solicitud en curso','El servicio dice que ya hay una solicitud. Se muestra un aviso con el plazo y el botón sigue activo por si quiere intentarlo de nuevo más tarde.','El mensaje del aviso es el que devuelve el servicio; el plazo lo pone la app.','Aviso nuevo con los colores del tono «en curso» de la tarjeta de resultado.'],
   's-cupo': ['Solicitar certificado','Cupo activo y sin saldo en POR CUOTAS','La solicitud se recibe (el sistema envía el estado de cuenta) y, debajo, un aviso: para cancelar el cupo y recibir el paz y salvo debe comunicarse con servicio al cliente de POR CUOTAS.','Qué dato del servicio indica este caso para mostrar el aviso: por confirmar con backend.','Tarjeta de resultado (tono «ok») + aviso nuevo con los colores del tono «en curso».'],
-  's-falla': ['Solicitar certificado','Falla del servicio','No se pudo crear la solicitud. «Reintentar» la envía de nuevo. Se muestra la línea de atención del comercio.','El servicio no respondió o respondió con falla.','Tarjeta de resultado (tono «error»), igual al certificado actual.'],
+  's-falla': ['Solicitar certificado','Falla del servicio','No se pudo crear la solicitud. «Reintentar» la envía de nuevo. Se muestra la línea de atención del comercio.','El servicio no respondió o no hay conexión. La línea de atención se elige por el nombre del comercio (BAGUER, POR CUOTAS, TUAVAL) con los datos de las plantillas del PDF.','Tarjeta de resultado (tono «error»), igual al certificado actual.'],
 };
 
 /* Lo que depende de datos no documentados, por pantalla */
@@ -207,7 +209,8 @@ const C = {
   estCupo:'Lista de valores de «Estado del cupo».',
   campos:'Formato del número de obligación, del comercio y de la fecha de cesión.',
   errDetalle:'Texto del error al consultar el detalle (hoy llega un mensaje en texto plano).',
-  respuesta:'Contenido de «mensaje» y «documento» en la respuesta de solicitar, y si «mensaje» siempre llega.',
+  respuesta:'Contenido de «mensaje» en la respuesta de solicitar, y si siempre llega.',
+  linea:'Cómo se relaciona el código del comercio con el comercio del PDF para la línea de atención (hoy solo por el nombre).',
   enCurso:'Cómo distinguir la respuesta «ya hay una solicitud en curso» de otros errores (hoy es el mismo código de error con un texto) y qué texto trae.',
   cupo:'Qué dato del servicio indica cupo activo y sin saldo en POR CUOTAS para mostrar el aviso de servicio al cliente.',
 };
@@ -215,7 +218,7 @@ const CONFIRMAR = {
   'mas':[], 'l-carga':[], 'l-dos':[C.nombre], 'l-uno':[C.nombre], 'l-vacio':[], 'l-error':[],
   'd-carga':[], 'd-saldo':[C.estCartera,C.estCupo,C.campos], 'd-sinsaldo':[C.estCartera,C.estCupo,C.campos],
   'd-transferida':[C.estCartera,C.estCupo,C.campos], 'd-error':[C.errDetalle],
-  's-enviando':[], 's-ok':[C.respuesta], 's-encurso':[C.enCurso], 's-cupo':[C.cupo,C.respuesta], 's-falla':[],
+  's-enviando':[], 's-ok':[C.respuesta], 's-encurso':[C.enCurso], 's-cupo':[C.cupo,C.respuesta], 's-falla':[C.linea],
 };
 let VISTA = 'mas', timer = null;
 
@@ -349,22 +352,21 @@ function botonSolicitar(enviando){
 }
 let DET = 'sinSaldo';
 function pintarDetalle(estado){
-  const d = DETALLE[DET], sac = SAC[d.empresa];
+  const d = DETALLE[DET], sac = SAC[d.nombreEmpresa];
   const atras = estado==='s-enviando' ? "toast('No puedes salir mientras se envía')" : "ir('l-dos')";
   let cuerpo;
   if (estado==='d-carga') cuerpo = esqueleto(2, 190);
   else if (estado==='d-error') cuerpo = tarjeta({ tono:'error', titulo:'No pudimos cargar tus obligaciones',
       mensaje:'Tuvimos un problema al consultar tu información. Inténtalo de nuevo en unos minutos.',
-      nota:`Si el problema sigue, comunícate con ${d.nombreEmpresa}: ${sac.tel}.`,
-      acciones:[btnPrincipal('Reintentar',"recargar('d-carga','d-sinsaldo')"), btnVolver('Volver a comercios',"ir('l-dos')")] });
+      acciones:[btnPrincipal('Reintentar',"recargar('d-carga','d-sinsaldo')")] });
   else if (estado==='s-ok' || estado==='s-cupo') {
     const r = RESP_SOLICITAR;
     cuerpo = tarjeta({ tono:'ok', titulo:'Solicitud recibida',
-      mensaje: negrita(r.mensaje || `Recibirás el documento en tu correo ${r.emailEnmascarado} dentro de las siguientes 48 horas.`, r.emailEnmascarado),
-      nota:`Documento: ${r.documento}. Si no lo ves en tu bandeja de entrada, revisa spam o promociones.`,
+      mensaje: `${r.mensaje || TEXTO_PDF_48H}<br><b class="font-extrabold">${r.emailEnmascarado}</b>`,
+      nota:'Si no lo ves en tu bandeja de entrada, revisa spam o promociones.',
       acciones:[btnPrincipal('Entendido',"ir('l-dos')")] });
     if (estado==='s-cupo') cuerpo += `<div class="mt-3">${aviso('Tu cupo sigue activo',
-      `Para cancelar tu cupo y recibir el paz y salvo de POR CUOTAS, comunícate con servicio al cliente: <b class="font-extrabold">${SAC[2].tel}</b> o <b class="font-extrabold">${SAC[2].correo}</b>.`,'telefono')}</div>`;
+      `Para cancelar tu cupo y recibir el paz y salvo de POR CUOTAS, comunícate con servicio al cliente: <b class="font-extrabold">${SAC['POR CUOTAS'].tel}</b> o <b class="font-extrabold">${SAC['POR CUOTAS'].correo}</b>.`,'telefono')}</div>`;
   }
   else if (estado==='s-falla') cuerpo = tarjeta({ tono:'error', titulo:'No pudimos enviar tu solicitud',
       mensaje:'Tuvimos un problema al comunicarnos con el servicio. Inténtalo de nuevo en unos minutos.',

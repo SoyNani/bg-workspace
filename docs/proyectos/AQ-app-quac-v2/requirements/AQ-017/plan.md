@@ -1,0 +1,159 @@
+# Plan · AQ-017 · App QUAC v2: certificados y paz y salvo por comercio
+
+> **Spec:** [`spec.md`](./spec.md) · **Mockup:** `docs/mockups/AQ-017-certificados-paz-y-salvo.html` · **Aprobado:** 2026-11-26
+> **Linaje:** `feature/AQ-017-certificados` nace de `develop` (`be2e418`) en `quac/app-quac-v2`. Tren: —.
+> **Repos:** `quac/app-quac-v2` · **Depende de:** proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` (ya existe; las pruebas usan fakes)
+> **Reparto:** una persona
+
+## Restricciones
+
+- **AQ-007.6 no se toca (D8):** `lib/features/paz_y_salvo/**`, la clave `paz_y_salvo` de `CatalogoPantallas.rutas`, `Routes.masPazYSalvo`, la condición `sin_deuda` (`lib/features/mas/domain/condiciones_menu.dart`) y `POST /v2/paz-y-salvo` quedan iguales. Sus tests (`test/features/paz_y_salvo/**`, `test/features/mas/**`) pasan sin editarlos.
+- **Token CRM fuera del repo:** variable nueva `TOKEN_CRM_BAGUER` → `Env.tokenCrmBaguer` (`lib/core/env/env.dart`, `defaultValue: ''`) y entrada vacía `"TOKEN_CRM_BAGUER": ""` en `env.example.json`. El valor real va solo en `env.json` (gitignored). Ningún test, fake, comentario ni doc lleva el valor.
+- **Un 401 de este servicio no cierra la sesión (D4, decisión del arquitecto):** el feature tiene su **cliente HTTP propio** (`certificadosDioProvider`): misma `baseUrl` (`Env.apiBaseUrl`) y timeouts que `dioProvider`, headers `TokenCrmBaguer: Env.tokenCrmBaguer` y `Accept: application/json`, interceptores `TraceIdInterceptor`, `appVersionInterceptorProvider`, `LoggingInterceptor` y `RetryInterceptor`, **sin** `AuthTokenInterceptor` (no envía Bearer ni maneja 401). `dioProvider`, `AuthTokenInterceptor` y el resto de peticiones de la app no cambian.
+- `LoggingInterceptor` (`lib/core/api/interceptors/logging_interceptor.dart`) hoy redacta solo `Authorization` y `TokenAPP`: también debe redactar `TokenCrmBaguer`.
+- **La app no inventa valores ni supone reglas:** pinta `nombre`, `numero`, `comercio`, `valorCupo`, `saldo`, `estadoCartera`, `estadoCupo`, `fechaCesion`, `emailEnmascarado` y `mensaje` tal como llegan; no traduce estados, no interpreta `tipoDocumento`, `documento`, `puedeSolicitarPazYSalvo` ni `cancelacionPendiente` para decidir nada (D6). Único texto fijo del lado de la app: los literales del PDF que la spec cita (criterios 6, 8, 10, 11).
+- **Criterio 11 (aviso POR CUOTAS con cupo activo y sin saldo) no se implementa sin el dato de spec §8 punto 7:** va en la Task 4, bloqueada.
+- **Excluido y tampoco se hace:** cancelación de cupo (`PreguntasCancelacion`, `CancelacionCupo`), historial (`Solicitudes`), ver o descargar el documento, elegir el tipo de documento, cambios en api-quac-v2, CRM o get-web (el ítem del menú va como OPS-AQ-017-3).
+- **Sin codegen (ADR-014):** DTOs con `fromJson` manual, estados con `sealed class` + `switch`, `Notifier`/`AsyncNotifier` manuales. Estructura feature-first de `docs/convenciones.md` §1–§6.
+- **Frontera de sesión** (`docs/arquitectura.md` §Datos por usuario): los providers que cargan datos hacen `ref.watch(sesionEpocaProvider)`; la solicitud en vuelo usa `ref.listen(sesionEpocaProvider)` + contador de generación, como `PazYSalvoNotifier`. Todo provider no autoDispose con datos del cliente se suma a `invalidarDatosDeUsuario`.
+- El `nit` sale de `SecureStorageService.getDocumento()` (`lib/core/auth/secure_storage_service.dart`), solo dígitos; si falta o no es numérico, la app no llama al servicio y muestra el estado de error.
+
+## Resultados esperados → Tasks
+
+| Bullet de spec §2 (literal) | Tasks |
+|---|---|
+| «En el menú Más aparece la opción «Certificados y paz y salvo» y abre la lista de comercios del cliente.» | T1 |
+| «La lista muestra cada comercio solo con su ícono, sobre un fondo circular de tono claro, y su nombre.» | T1 |
+| «Al tocar un comercio se ven sus obligaciones con los datos del servicio y el botón «Solicitar certificado».» | T2 |
+| «Al solicitar, el cliente ve la confirmación con el correo enmascarado y el plazo de 48 horas.» | T3 |
+| «Si el servicio rechaza la solicitud (por ejemplo, porque ya hay una en curso), el cliente ve el mensaje que devuelve el servicio y el botón sigue activo.» | T3 |
+| «Si la solicitud falla por el servicio, el cliente ve la línea de atención de ese comercio; si es POR CUOTAS con cupo activo y sin saldo, ve el aviso para pedir la cancelación a servicio al cliente.» | T3 (línea de atención), T4 (aviso POR CUOTAS) |
+| «Carga, lista vacía, error de conexión y falla del servicio tienen su propia pantalla, con opción de reintentar donde aplica.» | T1 (lista), T2 (detalle), T3 (solicitud) |
+| «La pantalla de paz y salvo de AQ-007.6 sigue funcionando sin cambios.» | T1, T2, T3 (regresión en la verificación de cada una) |
+
+*Cero gaps, cero scope creep: cada bullet tiene task y cada task tiene bullet.*
+
+## Orden
+
+| Bloque | Tasks | Se puede paralelizar | Verificación del bloque |
+|---|---|---|---|
+| 1 | T1 | — | `fvm flutter test test/features/certificados/ test/features/mas/ test/features/paz_y_salvo/ test/core/` en verde; un 401 del servicio no lleva a login |
+| 2 | T2 | — | tests de detalle en verde; tocar un comercio abre sus obligaciones |
+| 3 | T3 | — | tests de solicitud en verde, incluida la frontera de sesión con la solicitud en vuelo |
+| 4 | T4 | — (bloqueada por dato de backend, spec §8 punto 7) | test del aviso con el dato confirmado |
+
+T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
+
+---
+
+### Task 1: Opción del menú y lista de comercios
+**Repo:** quac/app-quac-v2
+**Bloqueada por:** ninguna
+**Ejecutor:** opus · toca el manejo del 401 de sesión, el token del CRM y la frontera de sesión
+**Qué entrega:** Con la clave nueva publicada en el menú Más, el cliente toca «Certificados y paz y salvo» y ve la lista de comercios que devuelve el servicio, cada uno con su ícono en círculo lavanda y su nombre. Ve el esqueleto mientras carga, el estado «sin historial» si la lista llega vacía y el estado de error con «Reintentar» si no hay conexión o el servicio falla; un 401 del servicio muestra el error sin cerrar la sesión.
+**Files:**
+- Modify: `lib/core/env/env.dart` — `Env.tokenCrmBaguer` (`TOKEN_CRM_BAGUER`, default vacío).
+- Modify: `env.example.json` — `"TOKEN_CRM_BAGUER": ""`.
+- Create: `lib/features/certificados/data/certificados_dio.dart` — `certificadosDioProvider`, el Dio propio del feature descrito en Restricciones.
+- Modify: `lib/core/api/interceptors/logging_interceptor.dart` — redactar `TokenCrmBaguer`.
+- Create: `lib/features/certificados/data/certificados_api.dart` — clase `CertificadosApi(Dio)` con `Future<List<ComercioCertificado>> comercios(String nit)` y `certificadosApiProvider` sobre `certificadosDioProvider`; `_mapDio` único para los tres servicios (T2 y T3 agregan sus métodos aquí).
+- Create: `lib/features/certificados/data/certificados_dtos.dart` — `ComercioCertificado{empresa: int, codigo: String?, nombre: String}` con `fromJson` manual.
+- Create: `lib/features/certificados/data/certificados_exceptions.dart` — `CertificadosApiException` con el tipo de falla: `rechazo` (400, con `mensaje` del servicio), `noAutorizado` (401), `noEncontrado` (404), `servicio` (502 u otro ≥ 500), `red` (sin conexión/timeout), `formato` (cuerpo inesperado).
+- Create: `lib/features/certificados/domain/certificados_providers.dart` — provider de la lista (async, `ref.watch(sesionEpocaProvider)`, lee el `nit` de `secureStorageProvider`); estados de lista como `sealed` si el `AsyncValue` no alcanza.
+- Create: `lib/features/certificados/presentation/screens/certificados_screen.dart` — pantalla de lista fuera del shell: encabezado «Volver» + sobretítulo + título (como `paz_y_salvo_screen.dart`), esqueleto (`menu_esqueleto.dart`), filas en tarjeta de `MenuSeccionCard`, vacío y error con `QuacTarjetaResultado`.
+- Create: `lib/features/certificados/presentation/widgets/certificados_widgets.dart` — fila de comercio (ícono en `CircleAvatar` lavanda + nombre, nada más).
+- Create: `lib/features/certificados/routing/certificados_routes.dart` — `certificadosRoutes()`.
+- Modify: `lib/core/routing/routes.dart` — `Routes.masCertificados = '/mas/certificados'`.
+- Modify: `lib/core/routing/app_router.dart` — `...certificadosRoutes(), // AQ-017` junto a `pazYSalvoRoutes()`.
+- Modify: `lib/features/mas/domain/catalogo_pantallas.dart` — clave nueva `'certificados_paz_y_salvo': Routes.masCertificados` (la clave `paz_y_salvo` sigue igual).
+- Modify: `lib/features/auth/domain/invalidar_datos_usuario.dart` — solo si el provider de la lista no es autoDispose.
+- Create: `test/features/certificados/certificados_fakes.dart`, `test/features/certificados/data/certificados_api_test.dart`, `test/features/certificados/domain/certificados_providers_test.dart`, `test/features/certificados/presentation/certificados_screen_test.dart`.
+- Create: `test/features/certificados/data/certificados_dio_test.dart` — el Dio del feature lleva `TokenCrmBaguer` y `Accept`, no lleva `Authorization`, y un 401 no limpia el token ni navega a login.
+- Modify: `test/features/mas/domain/catalogo_pantallas_test.dart` — caso de la clave nueva; `test/core/api/interceptors/logging_interceptor_test.dart` — redacción del header nuevo.
+**Contrato:**
+- `GET {Env.apiBaseUrl}/v2/crmbaguer/CertificadosCartera/{nit}/Empresas`, headers `TokenCrmBaguer`, `Accept: application/json` → 200 `{status: "success", data: [{empresa, codigo, nombre}]}`. Ojo: `data` es **lista**; `desempaquetarData` (`lib/core/api/api_response_helper.dart`) solo acepta `Map`, así que el desempaquetado de lista vive en el feature (no se cambia el helper).
+- Errores: 400 con cuerpo crudo (a menudo un string JSON, no `{escenario, mensaje}`) → `rechazo` con ese texto; 401 → `noAutorizado`; 404 → `noEncontrado`; 502 `{escenario, mensaje}` → `servicio`; sin respuesta → `red`. `_mapDio` acepta cuerpo `String` o `Map`.
+- La lista se pinta en el orden recibido, una fila por elemento, solo `nombre` (si llega vacío se pinta tal cual: spec §8 punto 1). Lista vacía → «sin historial» (tono `negada`). Cualquier falla → error (tono `error`) con «Reintentar», que repite la consulta.
+- Clave de catálogo nueva: `certificados_paz_y_salvo` (la que publica get-web en OPS-AQ-017-3, `tipo: native`, sin condición).
+**Costura de prueba:** `certificados_api_test.dart` con Dio real y adaptador fake: ruta con el `nit`, headers, desempaquetado de lista, mapeo 400 (string y map)/401/404/502/red. `certificados_dio_test.dart`: headers del Dio propio, sin `Authorization`, y 401 sin efecto en la sesión. `certificados_screen_test.dart` con `ProviderScope(overrides)` y API mock: carga, dos filas «BAGUER» y «POR CUOTAS» sin otro dato (criterio 2), vacío (3), error + «Reintentar» repite la consulta (4), 401 → error sin pérdida de sesión (12).
+**Verificación:** `fvm flutter test test/features/certificados/ test/features/mas/ test/features/paz_y_salvo/ test/core/` en verde; `fvm flutter analyze` y `fvm dart run custom_lint` sin hallazgos nuevos; `git diff develop -- lib/features/paz_y_salvo lib/core/auth lib/core/api/api_client.dart` vacío; `git grep -n TOKEN_CRM_BAGUER` solo muestra `env.dart` y `env.example.json` con valor vacío. Manual con `fvm flutter run --dart-define-from-file=env.json` contra pruebas y el ítem en el menú de pruebas: se ve la lista.
+- [ ] Hecha · evidencia:
+
+### Task 2: Detalle del comercio con sus obligaciones
+**Repo:** quac/app-quac-v2
+**Bloqueada por:** T1
+**Ejecutor:** sonnet · pantalla y DTO sobre el cliente ya hecho
+**Qué entrega:** Al tocar un comercio, el cliente ve sus obligaciones con número, comercio, valor del cupo, saldo, estado de cartera y estado del cupo tal como los devuelve el servicio, la marca «Transferida a TUAVAL S.A.S.» en las cedidas y el botón «Solicitar certificado». Mientras carga ve el esqueleto y, si el servicio falla, el estado de error con «Reintentar».
+**Files:**
+- Modify: `lib/features/certificados/data/certificados_api.dart` — `Future<DetalleComercio> detalle(String nit, int empresa)`.
+- Modify: `lib/features/certificados/data/certificados_dtos.dart` — `DetalleComercio{nombreEmpresa, obligaciones}` y `ObligacionCertificado{numero, comercio, valorCupo, saldo, estadoCartera, estadoCupo, cedidaATuAval, fechaCesion}`; los campos sin formato confirmado (spec §8 punto 3) se guardan como llegan. `tipoDocumento`, `documento`, `puedeSolicitarPazYSalvo`, `cancelacionPendiente` no se usan para decidir nada.
+- Modify: `lib/features/certificados/domain/certificados_providers.dart` — provider del detalle por `empresa` (family, `ref.watch(sesionEpocaProvider)`).
+- Create: `lib/features/certificados/presentation/screens/detalle_comercio_screen.dart` — esqueleto, tarjetas de obligación (filas tipo `_FilaDesglose` de `scr_029_detalle_cartera_sheet.dart`), explicación y «Te llega por correo» con textos del mockup, botón «Solicitar certificado» (en esta task, sin acción de envío: la conecta T3), error con «Reintentar» y sin línea de atención (la línea solo va al fallar la solicitud, T3).
+- Modify: `lib/features/certificados/presentation/widgets/certificados_widgets.dart` — tarjeta de obligación y marca de cesión.
+- Modify: `lib/features/certificados/routing/certificados_routes.dart` y `lib/core/routing/routes.dart` — `Routes.masCertificadosDetalle = '/mas/certificados/:empresa'`; el `nombre` del comercio viaja por `extra` y, si falta, se usa `nombreEmpresa` de la respuesta.
+- Modify: `lib/features/certificados/presentation/screens/certificados_screen.dart` — tocar una fila navega al detalle.
+- Create: `test/features/certificados/presentation/detalle_comercio_screen_test.dart`; Modify: `certificados_api_test.dart`, `certificados_providers_test.dart`, `certificados_fakes.dart`.
+**Contrato:** `GET /v2/crmbaguer/CertificadosCartera/{nit}/{empresa}` → 200 `{status, data: {nombreEmpresa, tipoDocumento, documento, puedeSolicitarPazYSalvo, cancelacionPendiente, obligaciones: [...]}}`; errores con el mismo `_mapDio` de T1 (un 400 en el detalle muestra el texto del servicio en el estado de error si llega como texto no vacío; spec §8 punto 4). Cada obligación con `cedidaATuAval == true` muestra el literal «Transferida a TUAVAL S.A.S.» (criterio 6). Montos: formato de moneda existente en el repo; textos de estado sin traducir.
+**Costura de prueba:** `detalle_comercio_screen_test.dart` con API mock: consulta con el `empresa` del comercio tocado, una tarjeta por obligación con los seis datos tal cual (criterio 5), marca de cesión (6), botón «Solicitar certificado» visible, error + «Reintentar» repite la consulta. `certificados_api_test.dart`: ruta y parseo del detalle.
+**Verificación:** `fvm flutter test test/features/certificados/ test/features/paz_y_salvo/` en verde; `git diff develop -- lib/features/paz_y_salvo` vacío. Manual: en pruebas, tocar BAGUER muestra sus obligaciones.
+- [ ] Hecha · evidencia:
+
+### Task 3: Solicitar certificado: confirmación, aviso de rechazo y falla con línea de atención
+**Repo:** quac/app-quac-v2
+**Bloqueada por:** T2
+**Ejecutor:** opus · envío único, operación en vuelo con frontera de sesión y mapeo de errores con casos borde
+**Qué entrega:** En el detalle, «Solicitar certificado» pasa a «Enviando solicitud», no se puede tocar dos veces y envía una sola solicitud para ese comercio. Si el servicio la recibe, el cliente ve la confirmación con el correo enmascarado y el plazo de 48 horas; si la rechaza (400), ve el texto del servicio como aviso y el botón sigue activo; si falla (502, 401 o sin conexión), ve el estado de falla con «Reintentar» y la línea de atención de ese comercio, sin perder la sesión.
+**Files:**
+- Modify: `lib/features/certificados/data/certificados_api.dart` — `Future<ResultadoSolicitudCertificado> solicitar(String nit, int empresa)`, sin cuerpo.
+- Modify: `lib/features/certificados/data/certificados_dtos.dart` — `ResultadoSolicitudCertificado{emailEnmascarado, mensaje?}`; el resto de campos, incluido `documento`, no se usa ni se muestra.
+- Modify: `lib/features/certificados/domain/certificados_providers.dart` — `sealed` del estado de solicitud (inicio, enviando, recibida, rechazada(mensaje), falla) y su `Notifier` por `empresa` (family autoDispose) con envío único, `keepAlive` en vuelo y `ref.listen(sesionEpocaProvider)` + generación, como `PazYSalvoNotifier`.
+- Create: `lib/features/certificados/domain/linea_atencion.dart` — tabla de líneas de atención del PDF (R21) por `nombre` del comercio: BAGUER «01 8000 423550 / 300 921 9501», POR CUOTAS «(607) 7000 225», TUAVAL «(607) 700 0228»; nombre sin entrada → no se muestra línea (no se inventa; spec §8 punto 8).
+- Modify: `lib/features/certificados/presentation/screens/detalle_comercio_screen.dart` — botón conectado, `PopScope` que bloquea volver en vuelo, aviso en línea del 400 (colores del tono `enCurso`), confirmación y falla con `QuacTarjetaResultado`.
+- Modify: `lib/features/certificados/presentation/widgets/certificados_widgets.dart` — aviso en línea y bloque de línea de atención.
+- Create: `test/features/certificados/domain/solicitud_certificado_sesion_test.dart` (frontera de sesión con la solicitud en vuelo, referencia `test/features/cupo/domain/aumento_cupo_sesion_test.dart`); Modify: `certificados_api_test.dart`, `certificados_providers_test.dart`, `detalle_comercio_screen_test.dart`.
+- Create: `docs/iteraciones/aq-017-certificados.md` y `lib/features/certificados/README.md`; Modify: `docs/iteraciones/README.md` — doc de cierre e índice (T4 los actualiza si se desbloquea).
+**Contrato:** `POST /v2/crmbaguer/CertificadosCartera/{nit}/{empresa}/Solicitar` sin cuerpo → 200 `{status, data: {idSolicitud, numeroSolicitud, estado, estadoDescripcion, enviado, emailEnmascarado, mensaje}}`. Confirmación: `emailEnmascarado` y plazo de 48 horas, sin mostrar `documento`; si `mensaje` llega no vacío se muestra ese texto, si no, el literal «recibirá el documento en su correo dentro del tiempo las siguientes 48 horas» (criterio 8). 400 → aviso con el texto del servicio, el botón vuelve a «Solicitar certificado» activo (criterio 9, D10); no se distingue «en curso» de otros 400 (spec §8 punto 6). 502, 401, 404, `red` o `formato` → falla con «Reintentar» y línea de atención (criterios 10 y 12). El POST no se reintenta solo salvo `connectionTimeout` (regla vigente de `RetryInterceptor`).
+**Costura de prueba:** `detalle_comercio_screen_test.dart` con API mock: «Enviando solicitud» y un solo llamado ante doble toque (criterio 7), confirmación con `j***@correo.com` con y sin `mensaje` (8), 400 → aviso y botón activo (9), 502 y sin conexión → falla con la línea de BAGUER y de POR CUOTAS (10), 401 → falla y la sesión sigue (12). `solicitud_certificado_sesion_test.dart`: cambio de época con la solicitud en vuelo no publica el resultado al usuario siguiente.
+**Verificación:** `fvm flutter test` completo en verde; `fvm flutter analyze` y `fvm dart run custom_lint` sin hallazgos nuevos; `git diff develop -- lib/features/paz_y_salvo test/features/paz_y_salvo` vacío (criterio 13). Manual en pruebas: solicitar en BAGUER muestra la confirmación con el correo enmascarado; solicitar otra vez muestra el aviso del servicio.
+- [ ] Hecha · evidencia:
+
+### Task 4: Aviso de cancelación de cupo para POR CUOTAS con cupo activo y sin saldo
+**Repo:** quac/app-quac-v2
+**Bloqueada por:** T3 y el dato de backend de spec §8 punto 7 (qué campo identifica POR CUOTAS con cupo activo y sin saldo)
+**Ejecutor:** sonnet · aviso en pantalla condicionado por un dato que backend define
+**Qué entrega:** Cuando el servicio indica que el cliente de POR CUOTAS tiene cupo activo y sin saldo, al solicitar ve, además de la confirmación, el aviso de que la cancelación del cupo y el paz y salvo se piden a servicio al cliente de POR CUOTAS: (607) 7000 225, contacto@quac.com.co.
+**Files:**
+- Modify: `lib/features/certificados/data/certificados_dtos.dart` — el campo que confirme backend (en el detalle o en la respuesta de `Solicitar`, según lo que digan).
+- Modify: `lib/features/certificados/domain/certificados_providers.dart` — el estado «recibida» lleva si aplica el aviso.
+- Modify: `lib/features/certificados/presentation/screens/detalle_comercio_screen.dart` y `.../widgets/certificados_widgets.dart` — aviso debajo de la confirmación (colores del tono `enCurso`, estado `s-cupo` del mockup).
+- Modify: `test/features/certificados/presentation/detalle_comercio_screen_test.dart`, `certificados_fakes.dart`; `docs/iteraciones/aq-017-certificados.md`.
+**Contrato:** el aviso aparece solo cuando el dato confirmado por backend lo indica; nunca se deduce de `nombre`, `saldo`, `estadoCupo` ni `cancelacionPendiente` sin esa confirmación. Textos literales del criterio 11. No se consumen `PreguntasCancelacion` ni `CancelacionCupo` (D7).
+**Costura de prueba:** `detalle_comercio_screen_test.dart`: con el dato en verdadero se ven confirmación y aviso; con el dato en falso o ausente, solo la confirmación.
+**Verificación:** `fvm flutter test test/features/certificados/` en verde. Si el dato no llega antes del merge, la task queda abierta y el criterio 11 pasa a riesgo residual del QA.
+- [ ] Hecha · evidencia:
+
+---
+
+## Tasks OPS
+
+| # | Qué | Quién | Antes o después del deploy |
+|---|---|---|---|
+| OPS-AQ-017-1 | Poner el valor de `TOKEN_CRM_BAGUER` de cada ambiente en el `env.json` del build, fuera del repo; rotar el de pruebas porque se compartió en un chat | arquitecto | antes |
+| OPS-AQ-017-2 | Backend despliega en api-quac-v2 la validación de que el `nit` de la ruta sea el del cliente en sesión (D4) | backend | antes de publicar la app |
+| OPS-AQ-017-3 | get-web publica en el menú Más el ítem «Certificados y paz y salvo», `tipo: native`, `destino: certificados_paz_y_salvo`, sin condición | arquitecto / get-web | después de que la versión de la app esté en tiendas |
+
+## Riesgos residuales
+
+- **Por confirmar con backend (spec §8):** la app no supone ninguno.
+  1. Que `nombre` del comercio llegue siempre lleno: si llega vacío, la fila queda sin nombre.
+  2. Valores posibles de `estadoCartera` y `estadoCupo`: se pintan tal cual.
+  3. Formato de `numero`, `comercio` y `fechaCesion`: se pintan tal cual.
+  4. Texto del 400 en el detalle (hoy texto plano): se muestra si llega como texto.
+  5. Contenido de `mensaje` y `documento` en `Solicitar` y si `mensaje` llega siempre: hay texto de respaldo del PDF para `mensaje`; `documento` no se muestra.
+  6. Cómo distinguir «ya hay una solicitud en curso» de otros 400: todos los 400 muestran el texto del servicio.
+  7. Qué dato identifica POR CUOTAS con cupo activo y sin saldo: bloquea la Task 4 (criterio 11).
+  8. Relación entre el código `empresa` y el comercio del PDF para la línea de atención: el plan la toma por `nombre`; si el nombre no coincide, no se muestra línea.
+- **El token estático queda compilado en la APK** y es extraíble (deuda de spec §8, D4); mientras OPS-AQ-017-2 no esté en producción, con ese token se puede consultar o solicitar por cualquier NIT. La app no debe publicarse antes de OPS-AQ-017-2.
+- **El cliente propio no envía el Bearer de sesión.** Si backend exige el Bearer para validar el NIT contra la sesión (OPS-AQ-017-2), hay que agregarlo después al `certificadosDioProvider` (solo adjuntarlo, sin tratar el 401 como sesión revocada).
+- **Demostración manual depende del ítem en el menú:** hasta OPS-AQ-017-3 el ítem no aparece en producción; en pruebas hace falta publicarlo en el get-web de pruebas o verificar con los widget tests.
+- **El repo no tiene `AGENTS.md` propio:** recomendar `/doc-contexto quac/app-quac-v2` antes de `/implementar AQ-017`, para que los ejecutores no relean `docs/convenciones.md` y `docs/arquitectura.md` completos en cada task.

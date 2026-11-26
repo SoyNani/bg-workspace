@@ -1,13 +1,13 @@
 # Corte · AQ-017 · 2026-11-26
 
-Fase cerrada: iniciar
-Siguiente: `/planear AQ-017` (arrancó en la misma sesión a pedido del arquitecto)
-Linaje: nace de `develop` (`be2e418`) · Rama: `feature/AQ-017-certificados` · Worktree: no creado · HEAD: —
+Fase cerrada: planear
+Siguiente: `/doc-contexto quac/app-quac-v2` (el repo no tiene `AGENTS.md`) y luego `/implementar AQ-017` en sesión nueva
+Linaje: nace de `develop` (`be2e418`) en `quac/app-quac-v2` · Rama: `feature/AQ-017-certificados` · Worktree: no creado · HEAD: —
 
-Aprobado en esta sesión: spec con D1–D10; mockup `docs/mockups/AQ-017-certificados-paz-y-salvo.html`
-Hecho: brainstorming con terreno verificado por subagentes (anexos de requisitos del PDF y de código); mockup de 16 estados ajustado (fila de comercio solo con ícono en círculo claro y nombre, sin valores inventados); spec aprobada.
+Aprobado en esta sesión: spec con D1–D10 (fase iniciar); plan T1–T4 y ficha (fase planear); mockup alineado con la spec.
+Hecho: plan con trazabilidad completa (8/8 bullets de spec §2); ficha con 4 subtareas [F] + QA; mockup sin `documento` en la confirmación y sin línea de atención en el error del detalle.
 
-Bloqueo: ninguno para planear. Para implementar el criterio 11 (aviso de POR CUOTAS con cupo activo) hace falta el dato de spec §8 punto 7.
-Pendiente inmediato: partir la spec en tasks verticales con `to-tickets`.
+Bloqueo: T4 espera de backend el dato que identifica a POR CUOTAS con cupo activo y sin saldo (spec §8 punto 7). T1–T3 no tienen bloqueo.
+Pendiente inmediato: crear la rama `feature/AQ-017-certificados` desde `origin/develop` y arrancar T1.
 
-No reabrir: flujo 1 (lista de comercios → detalle → solicitar); proxy de api-quac-v2 con `TokenCrmBaguer`; se lista `Empresas` y se llaman «comercios»; la cancelación de cupo va en un REQ aparte; AQ-007.6 no se toca; rama `feature/AQ-017-certificados` desde `develop`; la app no inventa valores ni supone reglas sin documentar.
+No reabrir: partición T1–T4; cliente HTTP propio del feature, sin Bearer, para que un 401 no cierre la sesión; la confirmación no muestra `documento`; la línea de atención solo aparece al fallar la solicitud y se asocia por `nombre`; todo lo que está en «No reabrir» del corte de iniciar (D1–D10).
