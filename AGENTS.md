@@ -61,13 +61,12 @@ Una ficha por célula, máximo 12 líneas. La crea o actualiza `/doc-contexto {c
 
 ### `quac`
 
-- **Qué es:** app móvil QUAC v2 para clientes con crédito QUAC (pagar cuotas, cartera, cupo, Status QUAC, paz y salvo). Reemplaza la app legacy `app-qac`. Proyecto **AQ**, REQ `AQ-###`.
-- **Repos:** `app-quac-v2` (Android e iOS, `app_quac_v2` v4.0.1+59; features auth, registro, cartera, cupo, pagos, transacciones, documentos, notificaciones y otras). Su backend `api-quac-v2` no está en este workspace.
-- **Arquitectura:** feature-first con Riverpod 2 (providers manuales por feature), go_router y Dio con interceptores (trace ID por request). Modelos sin codegen (ADR-014: cada dependencia entra con el REQ que la usa). Detalle en `docs/arquitectura.md` del repo.
-- **Consume:** `api-quac-v2` (`api.porcuotas.app`; pruebas `testapi-v2.porcuotas.app`), que delega pagos a `api-pagos-quac`. También Sentry, OneSignal y Mercado Pago. Configuración por `--dart-define-from-file=env.json` (plantilla `env.example.json`).
-- **Pruebas y CI:** ~130 archivos de prueba; GitHub Actions (`ci.yml`) corre format, `flutter analyze`, `custom_lint` y `flutter test`.
-- **Trampa:** el `README.md` dice Flutter 3.27, pero `pubspec.yaml`, `.fvmrc` y el CI usan 3.38.9. Usar siempre `fvm flutter`. Ramas: `develop` (por defecto), `main`, `release/*`.
-- **Pendiente:** no tiene `AGENTS.md` propio; crearlo con `/doc-contexto quac/app-quac-v2` antes del primer REQ.
+- **Qué es:** app móvil QUAC v2 para clientes con crédito QUAC (login con antifraude, Home con clave TOTP, cartera, pagos, Quac+, tab Más server-driven, push, registro). Reemplaza `app-qac` con el mismo `applicationId`. Proyecto **AQ** (`docs/proyectos/AQ-app-quac-v2/`), REQ `AQ-###`.
+- **Repos:** `app-quac-v2` (Android e iOS, `app_quac_v2` v4.1.0+60). Su backend `api-quac-v2` no está en este workspace. Detalle en su `AGENTS.md` (hoy solo en `feature/AQ-017-certificados` hasta su merge a `develop`).
+- **Arquitectura:** feature-first (`data/domain/presentation/routing`) con Riverpod 2 manual, go_router (shell de 5 tabs) y un único `dioProvider` con interceptores TraceId → AuthToken → AppVersion → Logging → Retry. Sin codegen (ADR-014).
+- **Consume:** solo `api-quac-v2` (`Env.apiBaseUrl`; por defecto `testapi-v2.porcuotas.app/api`), fachada de `api-pagos-quac` y del CRM. También Sentry, OneSignal y Mercado Pago (MethodChannel). Configuración por `--dart-define-from-file=env.json` (plantilla `env.example.json`, no versionado).
+- **Pruebas y CI:** 146 archivos de test (~1.400 casos). `ci.yml` corre format, `flutter analyze`, `custom_lint` y `flutter test` con Flutter 3.38.9. Línea base local: POR CONFIRMAR.
+- **Trampa:** README y docs dicen Flutter 3.27; se usa 3.38.9, siempre con `fvm`. Cualquier 401 del `dioProvider` cierra la sesión. El CI escucha `master`, pero la rama real es `main`. Ramas: `develop` (por defecto), `main`, `release/*`.
 
 ## Arquitectura general
 
