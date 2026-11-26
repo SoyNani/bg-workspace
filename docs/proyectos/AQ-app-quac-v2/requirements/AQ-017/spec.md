@@ -111,7 +111,7 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 |---|---|
 | Spec | aprobada 2026-11-26 |
 | Plan | aprobado 2026-11-26 (T1–T4) |
-| Implementación | |
+| Implementación | T1–T3 en `feature/AQ-017-certificados` (`bee61af`); T4 bloqueada |
 | Auditoría | |
 | PR / deploy | |
 

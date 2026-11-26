@@ -19,4 +19,4 @@ Agrupar en este workspace los REQ de la app `quac/app-quac-v2`. No reemplaza el 
 
 | REQ | Fase | Fecha |
 |---|---|---|
-| AQ-017 | plan aprobado T1–T4; listo para implementar | 2026-11-26 |
+| AQ-017 | implementar: T1–T3 hechas y pusheadas (`bee61af`); T4 bloqueada por dato de backend | 2026-11-26 |

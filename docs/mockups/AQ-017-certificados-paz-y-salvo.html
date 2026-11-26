@@ -27,7 +27,7 @@
     (QuacButtonStyles.primary: alto 50, radio 10, Poppins 16 w700, tracking 1.2).
   - Resultados (enviada, vacío, errores): shared/widgets/quac_tarjeta_resultado.dart (QuacTarjetaResultado,
     tonos ok / enCurso / negada / error) + botón secundario «Volver» de _volverAlMenu.
-  - Pieza nueva (no existe hoy): aviso en línea «Ya tienes una solicitud en curso» y aviso de cancelación
+  - Pieza nueva (no existe hoy): aviso en línea con el texto del servicio ante un rechazo y aviso de cancelación
     de cupo; se arman con los colores del tono enCurso de QuacTarjetaResultado.
 -->
 <html lang="es">
@@ -197,7 +197,7 @@ const NOTAS = {
   'd-error': ['Detalle del comercio','Error al cargar','No se pudieron traer las obligaciones. Solo se muestra el mensaje y «Reintentar»; para salir está «Volver» arriba.','El servicio respondió con error o no respondió.','Tarjeta de resultado (tono «error»).'],
   's-enviando': ['Solicitar certificado','Enviando','El botón queda gris con un círculo de carga para evitar un doble toque, y no se puede salir de la pantalla.','Se llama al servicio que crea la solicitud.','Botón «Enviando solicitud» del certificado actual.'],
   's-ok': ['Solicitar certificado','Solicitud recibida','Reemplaza el contenido de la pantalla. Muestra el plazo de 48 horas y el correo enmascarado.','Si el servicio trae un mensaje, se muestra ese; si no, el texto literal del PDF: «Recibirá el documento en su correo dentro del tiempo las siguientes 48 horas». El correo enmascarado llega en la respuesta de solicitar.','Tarjeta de resultado (tono «ok»), como en el certificado actual.'],
-  's-encurso': ['Solicitar certificado','Ya hay una solicitud en curso','El servicio dice que ya hay una solicitud. Se muestra un aviso con el plazo y el botón sigue activo por si quiere intentarlo de nuevo más tarde.','El mensaje del aviso es el que devuelve el servicio; el plazo lo pone la app.','Aviso nuevo con los colores del tono «en curso» de la tarjeta de resultado.'],
+  's-encurso': ['Solicitar certificado','Ya hay una solicitud en curso','El servicio dice que ya hay una solicitud. Se muestra solo el texto que devuelve el servicio, sin título ni plazo puestos por la app, y el botón sigue activo por si quiere intentarlo de nuevo más tarde.','El mensaje del aviso es el que devuelve el servicio; el plazo lo pone la app.','Aviso nuevo con los colores del tono «en curso» de la tarjeta de resultado.'],
   's-cupo': ['Solicitar certificado','Cupo activo y sin saldo en POR CUOTAS','La solicitud se recibe (el sistema envía el estado de cuenta) y, debajo, un aviso: para cancelar el cupo y recibir el paz y salvo debe comunicarse con servicio al cliente de POR CUOTAS.','Qué dato del servicio indica este caso para mostrar el aviso: por confirmar con backend.','Tarjeta de resultado (tono «ok») + aviso nuevo con los colores del tono «en curso».'],
   's-falla': ['Solicitar certificado','Falla del servicio','No se pudo crear la solicitud. «Reintentar» la envía de nuevo. Se muestra la línea de atención del comercio.','El servicio no respondió o no hay conexión. La línea de atención se elige por el nombre del comercio (BAGUER, POR CUOTAS, TUAVAL) con los datos de las plantillas del PDF.','Tarjeta de resultado (tono «error»), igual al certificado actual.'],
 };
@@ -343,7 +343,7 @@ const correoCard = `<div class="bg-white rounded-2xl px-4 py-3.5 flex items-cent
 /* Aviso nuevo, colores del tono enCurso */
 const aviso = (titulo, texto, icono='reloj') => `<div class="bg-lavender rounded-2xl p-4 flex gap-3 fade">
   <span class="w-9 h-9 rounded-full bg-white text-quacdark flex items-center justify-center shrink-0">${svg(icono,18,2)}</span>
-  <div><p class="text-[14px] font-bold text-quacdark">${titulo}</p><p class="mt-0.5 text-[12.5px] text-txt leading-snug">${texto}</p></div></div>`;
+  <div>${titulo ? `<p class="text-[14px] font-bold text-quacdark">${titulo}</p>` : ''}<p class="mt-0.5 text-[12.5px] text-txt leading-snug">${texto}</p></div></div>`;
 
 function botonSolicitar(enviando){
   return enviando
@@ -374,7 +374,7 @@ function pintarDetalle(estado){
       acciones:[btnPrincipal('Reintentar','solicitar()'), btnVolver('Volver a comercios',"ir('l-dos')")] });
   else {
     const varias = d.obligaciones.length > 1 ? `<p class="text-[11.5px] text-muted">Tus ${d.obligaciones.length} obligaciones con ${d.nombreEmpresa} van en un mismo documento.</p>` : '';
-    const enCurso = estado==='s-encurso' ? aviso('Ya tienes una solicitud en curso', `${MSG_EN_CURSO} Recibirás el documento en tu correo dentro de las 48 horas siguientes a tu solicitud.`) : '';
+    const enCurso = estado==='s-encurso' ? aviso('', MSG_EN_CURSO) : '';
     cuerpo = `<div class="mt-4 space-y-3">
       <p class="text-[11px] font-extrabold text-muted tracking-[1.2px] pl-1 pt-1">TUS OBLIGACIONES</p>
       ${d.obligaciones.map(obligacion).join('')}${varias}
