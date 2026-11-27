@@ -9,7 +9,7 @@
 
 - **AQ-007.6 no se toca (D8):** `lib/features/paz_y_salvo/**`, la clave `paz_y_salvo` de `CatalogoPantallas.rutas`, `Routes.masPazYSalvo`, la condición `sin_deuda` (`lib/features/mas/domain/condiciones_menu.dart`) y `POST /v2/paz-y-salvo` quedan iguales. Sus tests (`test/features/paz_y_salvo/**`, `test/features/mas/**`) pasan sin editarlos.
 - **Token CRM fuera del repo:** variable nueva `TOKEN_CRM_BAGUER` → `Env.tokenCrmBaguer` (`lib/core/env/env.dart`, `defaultValue: ''`) y entrada vacía `"TOKEN_CRM_BAGUER": ""` en `env.example.json`. El valor real va solo en `env.json` (gitignored). Ningún test, fake, comentario ni doc lleva el valor.
-- **Un 401 de este servicio no cierra la sesión (D4, decisión del arquitecto):** el feature tiene su **cliente HTTP propio** (`certificadosDioProvider`): misma `baseUrl` (`Env.apiBaseUrl`) y timeouts que `dioProvider`, headers `TokenCrmBaguer: Env.tokenCrmBaguer` y `Accept: application/json`, interceptores `TraceIdInterceptor`, `appVersionInterceptorProvider`, `LoggingInterceptor` y `RetryInterceptor`, **sin** `AuthTokenInterceptor` (no envía Bearer ni maneja 401). `dioProvider`, `AuthTokenInterceptor` y el resto de peticiones de la app no cambian.
+- **Un 401 de este servicio no cierra la sesión (D4, decisión del arquitecto):** el feature tiene su **cliente HTTP propio** (`certificadosDioProvider`): misma `baseUrl` (`Env.apiBaseUrl`) y timeouts que `dioProvider`, headers `TokenCrmBaguer: Env.tokenCrmBaguer` y `Accept: application/json`, interceptores `TraceIdInterceptor`, `appVersionInterceptorProvider`, `LoggingInterceptor` y `RetryInterceptor`, **sin** `AuthTokenInterceptor` (no maneja el 401). Desde T5 (D11) envía el Bearer de sesión con un interceptor propio que solo lo adjunta; las rutas ya no llevan `{nit}` y el feature no lee el documento de sesión. `dioProvider`, `AuthTokenInterceptor` y el resto de peticiones de la app no cambian.
 - `LoggingInterceptor` (`lib/core/api/interceptors/logging_interceptor.dart`) hoy redacta solo `Authorization` y `TokenAPP`: también debe redactar `TokenCrmBaguer`.
 - **La app no inventa valores ni supone reglas:** pinta `nombre`, `numero`, `comercio`, `valorCupo`, `saldo`, `estadoCartera`, `estadoCupo`, `fechaCesion`, `emailEnmascarado` y `mensaje` tal como llegan; no traduce estados, no interpreta `tipoDocumento`, `documento`, `puedeSolicitarPazYSalvo` ni `cancelacionPendiente` para decidir nada (D6). Único texto fijo del lado de la app: los literales del PDF que la spec cita (criterios 6, 8, 10, 11).
 - **Criterio 11 (aviso POR CUOTAS con cupo activo y sin saldo) no se implementa sin el dato de spec §8 punto 7:** va en la Task 4, bloqueada.
@@ -41,6 +41,7 @@
 | 2 | T2 | — | tests de detalle en verde; tocar un comercio abre sus obligaciones |
 | 3 | T3 | — | tests de solicitud en verde, incluida la frontera de sesión con la solicitud en vuelo |
 | 4 | T4 | — (bloqueada por dato de backend, spec §8 punto 7) | test del aviso con el dato confirmado |
+| 5 | T5 | — (contrato nuevo del proxy, 2026-11-27) | tests de certificados y core en verde; lista visible en pruebas |
 
 T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
 
@@ -132,6 +133,22 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
 **Verificación:** `fvm flutter test test/features/certificados/` en verde. Si el dato no llega antes del merge, la task queda abierta y el criterio 11 pasa a riesgo residual del QA.
 - [ ] Hecha · evidencia:
 
+### Task 5: Contrato nuevo del proxy: el NIT sale del Bearer de sesión
+**Repo:** quac/app-quac-v2
+**Bloqueada por:** T3 (cambia el cliente y los tres servicios ya hechos)
+**Ejecutor:** opus · toca el header de sesión, el manejo del 401 y la frontera de sesión
+**Origen:** 2026-11-27, prueba en dispositivo contra pruebas: `GET …/CertificadosCartera/{nit}/Empresas` responde 404 «route could not be found». La arquitecta confirmó en Postman que backend cambió el contrato: el NIT ya no va en la ruta, lo toma del token de sesión, y las rutas exigen `Authorization: Bearer <token de sesión>` + `TokenCrmBaguer`. Sondeo sin credenciales del 2026-11-27: `GET Empresas`, `GET {empresa}` y `POST {empresa}/Solicitar` → 401 (existen); `GET {nit}/{empresa}` → 404.
+**Qué entrega:** La lista de comercios, el detalle y la solicitud funcionan contra el ambiente de pruebas: la app llama las rutas sin NIT, con el Bearer de la sesión y el token estático, y un 401 sigue mostrando el error de la pantalla sin cerrar la sesión.
+**Files:**
+- Modify: `lib/features/certificados/data/certificados_dio.dart` — interceptor propio del feature que adjunta `Authorization: Bearer <access_token>` leído de `secureStorageProvider` en cada request (si no hay token, no se adjunta). **No** usa `AuthTokenInterceptor` ni maneja el 401.
+- Modify: `lib/features/certificados/data/certificados_api.dart` — `comercios()`, `detalle(int empresa)`, `solicitar(int empresa)` sin `nit`.
+- Modify: `lib/features/certificados/domain/certificados_providers.dart` — ya no lee el documento de sesión (se quita `_nitEnSesion` y la excepción de documento inválido si queda sin uso). Se conservan `ref.watch(sesionEpocaProvider)`, el envío único y el chequeo de generación justo antes de enviar.
+- Modify: tests de `test/features/certificados/**` y `lib/features/certificados/README.md`, `docs/iteraciones/aq-017-certificados.md`.
+**Contrato:** `GET {Env.apiBaseUrl}/v2/crmbaguer/CertificadosCartera/Empresas`, `GET …/{empresa}`, `POST …/{empresa}/Solicitar` (sin cuerpo). Headers: `TokenCrmBaguer`, `Accept: application/json`, `Authorization: Bearer <token de sesión>`; sin `TokenAPP`. Respuestas y mapeo de errores iguales a T1–T3.
+**Costura de prueba:** `certificados_dio_test.dart`: lleva `Authorization: Bearer <token>` cuando hay token guardado y no lo lleva cuando no hay; un 401 no limpia el token ni navega a login. `certificados_api_test.dart`: las tres rutas sin NIT. Tests de providers y de frontera de sesión siguen verdes sin leer el documento.
+**Verificación:** `fvm flutter test test/features/certificados/ test/features/mas/ test/features/paz_y_salvo/ test/core/` en verde; `analyze`, `custom_lint` y `format` limpios; `git diff develop -- lib/features/paz_y_salvo lib/core/auth lib/core/api/api_client.dart` vacío. Manual: en pruebas se ve la lista de comercios.
+- [x] Hecha · evidencia: commit `d2328e7` (push pendiente: las credenciales de GitHub de esta máquina perdieron acceso a `Digital-Baguer/app-quac-v2`); 464 tests de la verificación en verde, `analyze` y `format` limpios, re-ejecutados por la sesión; `custom_lint` limpio según el ejecutor; diff protegido vacío. Mutación: sin el chequeo de generación falla el test de frontera de sesión. Revisión: sin P0/P1. P2 anotados: si leer el token lanza dentro del interceptor, Dio lo entrega como falla de red; el Bearer se lee dos veces (en `exigirSesion` y en el interceptor), así que la frase «el POST no sale con el Bearer del usuario siguiente» ya no es exacta, aunque el peor caso es un 401; el interceptor copia el `onRequest` de `AuthTokenInterceptor`; el test de frontera usa un Dio sin interceptores; falta un caso de 401 con `escenario: 1502`; nombres de tests que describen la firma. **Riesgo para QA:** un 401 por sesión revocada (`hash_cel`) en esta pantalla se muestra como falla y no cierra la sesión (criterio 12); la siguiente pantalla de la app sí la cierra. **Pendiente R6:** ver la lista en dispositivo contra pruebas.
+
 ---
 
 ## Tasks OPS
@@ -154,6 +171,6 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   7. Qué dato identifica POR CUOTAS con cupo activo y sin saldo: bloquea la Task 4 (criterio 11).
   8. Relación entre el código `empresa` y el comercio del PDF para la línea de atención: el plan la toma por `nombre`; si el nombre no coincide, no se muestra línea.
 - **El token estático queda compilado en la APK** y es extraíble (deuda de spec §8, D4); mientras OPS-AQ-017-2 no esté en producción, con ese token se puede consultar o solicitar por cualquier NIT. La app no debe publicarse antes de OPS-AQ-017-2.
-- **El cliente propio no envía el Bearer de sesión.** Si backend exige el Bearer para validar el NIT contra la sesión (OPS-AQ-017-2), hay que agregarlo después al `certificadosDioProvider` (solo adjuntarlo, sin tratar el 401 como sesión revocada).
+- **El cliente propio no envía el Bearer de sesión.** Si backend exige el Bearer para validar el NIT contra la sesión (OPS-AQ-017-2), hay que agregarlo después al `certificadosDioProvider` (solo adjuntarlo, sin tratar el 401 como sesión revocada). → Pasó el 2026-11-27: lo resuelve T5.
 - **Demostración manual depende del ítem en el menú:** hasta OPS-AQ-017-3 el ítem no aparece en producción; en pruebas hace falta publicarlo en el get-web de pruebas o verificar con los widget tests.
 - **El repo no tiene `AGENTS.md` propio:** recomendar `/doc-contexto quac/app-quac-v2` antes de `/implementar AQ-017`, para que los ejecutores no relean `docs/convenciones.md` y `docs/arquitectura.md` completos en cada task.

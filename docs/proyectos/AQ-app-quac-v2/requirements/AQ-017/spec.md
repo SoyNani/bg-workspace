@@ -56,7 +56,7 @@ La solución agrega en el menú Más la opción «Certificados y paz y salvo». 
 | D1 | Flujo 1: «Certificados y paz y salvo» → lista de comercios → solicitud en cada comercio | Dos pantallas nuevas (lista y detalle) y sus estados |
 | D2 | El código va en `quac/app-quac-v2`; los documentos en este workspace | — |
 | D3 | Los requisitos salen del PDF y los contratos de `README.MD` y `Documentacion servicios apibaguer.md` | Ningún valor de estado ni texto que no esté en esas fuentes |
-| D4 | La app consume el proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` con el header `TokenCrmBaguer`; backend agrega la validación del NIT contra la sesión | Valor del token en la configuración de entorno, nunca en el repo; cliente HTTP propio del feature, para que un 401 no cierre la sesión |
+| D4 | La app consume el proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` con los headers `TokenCrmBaguer` y `Authorization: Bearer` de la sesión; backend toma el NIT del Bearer (contrato cambiado el 2026-11-27, T5) | Valor del token en la configuración de entorno, nunca en el repo; cliente HTTP propio del feature, para que un 401 no cierre la sesión |
 | D5 | Se lista lo que devuelve `Empresas`, y en la interfaz se llaman «comercios» | Fila: ícono sobre un círculo claro y nombre, nada más |
 | D6 | El detalle muestra las obligaciones y el botón «Solicitar certificado»; el documento lo decide el sistema | La app no interpreta `tipoDocumento` ni `documento` para decidir |
 | D7 | La cancelación de cupo de POR CUOTAS va en un REQ aparte; en ese caso la app muestra el aviso de servicio al cliente | No se consumen `PreguntasCancelacion` ni `CancelacionCupo`; el aviso espera el dato de §8 punto 7 |
@@ -70,10 +70,10 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 
 | Qué | Repo | Cambio |
 |---|---|---|
-| `GET /{nit}/Empresas` → `[{empresa, codigo, nombre}]` | api-quac-v2 (existe) | se consume |
-| `GET /{nit}/{empresa}` → `{nombreEmpresa, tipoDocumento, documento, puedeSolicitarPazYSalvo, cancelacionPendiente, obligaciones[{numero, comercio, valorCupo, saldo, estadoCartera, estadoCupo, cedidaATuAval, fechaCesion}]}` | api-quac-v2 (existe) | se consume; la app usa `obligaciones` |
-| `POST /{nit}/{empresa}/Solicitar` (sin cuerpo) → `{idSolicitud, enviado, emailEnmascarado, mensaje, …}` | api-quac-v2 (existe) | se consume |
-| Errores: 400 con el cuerpo del CRM (texto), 401 por token inválido, 404 por NIT no numérico, 502 si el CRM no responde | api-quac-v2 (existe) | la app los mapea a los estados de §3 |
+| `GET /Empresas` → `[{empresa, codigo, nombre}]` | api-quac-v2 (existe) | se consume |
+| `GET /{empresa}` → `{nombreEmpresa, tipoDocumento, documento, puedeSolicitarPazYSalvo, cancelacionPendiente, obligaciones[{numero, comercio, valorCupo, saldo, estadoCartera, estadoCupo, cedidaATuAval, fechaCesion}]}` | api-quac-v2 (existe) | se consume; la app usa `obligaciones` |
+| `POST /{empresa}/Solicitar` (sin cuerpo) → `{idSolicitud, enviado, emailEnmascarado, mensaje, …}` | api-quac-v2 (existe) | se consume |
+| Errores: 400 con el cuerpo del CRM (texto), 401 por token inválido o sin sesión, 404 por ruta inexistente, 502 si el CRM no responde | api-quac-v2 (existe) | la app los mapea a los estados de §3 |
 | Validación de que el `nit` sea el del cliente en sesión | api-quac-v2 | modificado: en curso por backend (D4) |
 | Variable de entorno del token CRM en la configuración de la app | app-quac-v2 | nueva, con un valor vacío en la plantilla de ejemplo |
 | Clave de pantalla nativa nueva en el catálogo del menú | app-quac-v2 | nueva |
@@ -85,7 +85,7 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 **SQL / DDL:** sin SQL.
 **Pre-requisitos operativos:**
 - OPS-AQ-017-1: el valor de `TokenCrmBaguer` de cada ambiente queda en `env.json` del build, fuera del repo. Se rota el de pruebas, porque se compartió en un chat.
-- OPS-AQ-017-2: backend despliega la validación del NIT contra la sesión (D4) antes de publicar la app.
+- OPS-AQ-017-2: backend despliega en producción las rutas sin NIT que lo toman del Bearer (D4, T5) antes de publicar la app.
 - OPS-AQ-017-3: get-web publica el ítem del menú con la clave nueva, después de que la versión de la app esté en tiendas.
 
 **Orden de deploy entre repos:** api-quac-v2 (validación) → app en tiendas → ítem en get-web.
