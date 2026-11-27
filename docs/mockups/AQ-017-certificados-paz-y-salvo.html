@@ -18,7 +18,7 @@
   - Lista de comercios: tarjeta de MenuSeccionCard; cada fila solo con el nombre y su ícono dentro del
     círculo lavanda de IntroPazYSalvo (CircleAvatar radio 20, primaryLavender, ícono primaryDark).
   - Esqueleto de carga: features/mas/presentation/widgets/menu_esqueleto.dart (bloques lavanda radio 16).
-  - Explicación y «Te llega por correo»: IntroPazYSalvo y CorreoPazYSalvo
+  - Mensaje único y botón en un pie fijo al final del detalle (cambio del 2026-11-27; reemplaza la explicación y «Te llega por correo»)
     (features/paz_y_salvo/presentation/widgets/paz_y_salvo_widgets.dart), con textos nuevos.
   - Tarjeta de obligación: filas _FilaDesglose de
     features/cartera/presentation/modals/scr_029_detalle_cartera_sheet.dart, dentro de tarjeta blanca radio 16.
@@ -332,14 +332,10 @@ function obligacion(o){
     </div>
   </div>`;
 }
-/* IntroPazYSalvo (texto nuevo) */
-const explicacion = `<div class="bg-white rounded-2xl p-4 flex gap-3">
-  <span class="w-10 h-10 rounded-full bg-lavender text-quacdark flex items-center justify-center shrink-0">${svg('tarea',20,2)}</span>
-  <p class="text-[13.5px] text-txt leading-snug"><b class="font-extrabold">El sistema elige el documento según tu situación con este comercio.</b> Puede ser un certificado de estado de cuenta, una constancia o un paz y salvo.</p></div>`;
-/* CorreoPazYSalvo (texto nuevo) */
-const correoCard = `<div class="bg-white rounded-2xl px-4 py-3.5 flex items-center gap-3">
+/* Mensaje único (texto de la arquitecta, 2026-11-27), en el pie fijo con el botón */
+const mensajeCertificado = `<div class="flex items-center gap-3">
   <span class="w-9 h-9 rounded-full bg-quac/10 text-quac flex items-center justify-center shrink-0">${svg('correo',18,2)}</span>
-  <div class="flex-1"><p class="text-[14px] font-bold text-txt">Te llega por correo</p><p class="text-[11.5px] text-muted leading-snug">En PDF, al correo que tienes registrado en QUAC, dentro de las siguientes 48 horas.</p></div></div>`;
+  <p class="flex-1 text-[12.5px] text-muted leading-snug">Según tu situación con el comercio, te enviamos el documento que corresponde a tu correo registrado, en máximo 48 horas.</p></div>`;
 /* Aviso nuevo, colores del tono enCurso */
 const aviso = (titulo, texto, icono='reloj') => `<div class="bg-lavender rounded-2xl p-4 flex gap-3 fade">
   <span class="w-9 h-9 rounded-full bg-white text-quacdark flex items-center justify-center shrink-0">${svg(icono,18,2)}</span>
@@ -377,9 +373,11 @@ function pintarDetalle(estado){
     const enCurso = estado==='s-encurso' ? aviso('', MSG_EN_CURSO) : '';
     cuerpo = `<div class="mt-4 space-y-3">
       <p class="text-[11px] font-extrabold text-muted tracking-[1.2px] pl-1 pt-1">TUS OBLIGACIONES</p>
-      ${d.obligaciones.map(obligacion).join('')}${varias}
-      <div class="pt-3 space-y-3">${explicacion}${correoCard}${enCurso}</div>
-      <div class="pt-3">${botonSolicitar(estado==='s-enviando')}</div></div>`;
+      ${d.obligaciones.map(obligacion).join('')}${varias}</div>`;
+    /* Pie fijo al final (2026-11-27): aviso del 400 si lo hay, mensaje único y botón */
+    const pie = `<div class="sticky bottom-0 mt-auto bg-white rounded-t-[20px] shadow-[0_-2px_12px_rgba(0,0,0,0.08)] px-5 pt-4 pb-5 space-y-3">
+      ${enCurso}${mensajeCertificado}${botonSolicitar(estado==='s-enviando')}</div>`;
+    return `<div class="min-h-full flex flex-col fade"><div class="p-5 pb-6">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>${pie}</div>`;
   }
   return `<div class="p-5 pb-8 fade">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>`;
 }
