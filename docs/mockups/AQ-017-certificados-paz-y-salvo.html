@@ -335,7 +335,7 @@ function obligacion(o){
 /* Mensaje único (texto de la arquitecta, 2026-11-27), en el pie fijo con el botón */
 const mensajeCertificado = `<div class="flex items-center gap-3">
   <span class="w-9 h-9 rounded-full bg-quac/10 text-quac flex items-center justify-center shrink-0">${svg('correo',18,2)}</span>
-  <p class="flex-1 text-[12.5px] text-muted leading-snug">Según tu situación con el comercio, te enviamos el documento que corresponde a tu correo registrado, en máximo 48 horas.</p></div>`;
+  <p class="flex-1 text-[12.5px] text-txt leading-snug">Según tu situación con el comercio, te enviamos el documento que corresponde a tu correo registrado, en máximo 48 horas.</p></div>`;
 /* Aviso nuevo, colores del tono enCurso */
 const aviso = (titulo, texto, icono='reloj') => `<div class="bg-lavender rounded-2xl p-4 flex gap-3 fade">
   <span class="w-9 h-9 rounded-full bg-white text-quacdark flex items-center justify-center shrink-0">${svg(icono,18,2)}</span>
@@ -369,13 +369,12 @@ function pintarDetalle(estado){
       nota:`Si el problema sigue, comunícate con ${d.nombreEmpresa}: ${sac.tel} o ${sac.correo}.`,
       acciones:[btnPrincipal('Reintentar','solicitar()'), btnVolver('Volver a comercios',"ir('l-dos')")] });
   else {
-    const varias = d.obligaciones.length > 1 ? `<p class="text-[11.5px] text-muted">Tus ${d.obligaciones.length} obligaciones con ${d.nombreEmpresa} van en un mismo documento.</p>` : '';
     const enCurso = estado==='s-encurso' ? aviso('', MSG_EN_CURSO) : '';
     cuerpo = `<div class="mt-4 space-y-3">
       <p class="text-[11px] font-extrabold text-txt tracking-[1.2px] pl-1 pt-1">TUS OBLIGACIONES</p>
-      ${d.obligaciones.map(obligacion).join('')}${varias}</div>`;
+      ${d.obligaciones.map(obligacion).join('')}</div>`;
     /* Pie fijo al final (2026-11-27): aviso del 400 si lo hay, mensaje único y botón */
-    const pie = `<div class="sticky bottom-0 mt-auto bg-white rounded-t-[20px] shadow-[0_-2px_12px_rgba(0,0,0,0.08)] px-5 pt-4 pb-5 space-y-3">
+    const pie = `<div class="sticky bottom-0 mt-auto bg-fondo px-5 pt-4 pb-5 space-y-3">
       ${enCurso}${mensajeCertificado}${botonSolicitar(estado==='s-enviando')}</div>`;
     return `<div class="min-h-full flex flex-col fade"><div class="p-5 pb-6">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>${pie}</div>`;
   }
