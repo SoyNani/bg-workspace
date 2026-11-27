@@ -248,7 +248,7 @@ function tile(onclick, icono, etiqueta, resaltar){
     <span class="text-muted">${svg('chevron',18,2.5)}</span></button>`;
 }
 /* MenuSeccionCard: título 11 w800 tracking 1.2 + tarjeta blanca radio 16, divisor con sangría 56 */
-function seccion(titulo, tiles){ return `<div class="pt-[22px]"><p class="pl-1 pb-2 text-[11px] font-extrabold text-muted tracking-[1.2px]">${titulo}</p>
+function seccion(titulo, tiles, tono='text-muted'){ return `<div class="pt-[22px]"><p class="pl-1 pb-2 text-[11px] font-extrabold ${tono} tracking-[1.2px]">${titulo}</p>
   <div class="bg-white rounded-2xl overflow-hidden">${tiles.join('<div class="ml-14 h-px bg-fondo"></div>')}</div></div>`; }
 const nada = "toast('Ya existe en la app; no cambia')";
 function pintarMas(){
@@ -265,7 +265,7 @@ function pintarMas(){
 /* Encabezado de paz_y_salvo_screen.dart: QuacBackButton + sobretítulo 11 w700 + título Poppins 24 w800 */
 function cab(atras, sobre, titulo){ return `
   <button onclick="${atras}" class="flex items-center gap-2.5 px-1 py-2 text-quac text-[16px]"><svg width="10" height="16" viewBox="0 0 10 16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2 2 8l6 6"/></svg>Volver</button>
-  <p class="mt-4 text-[11px] font-bold tracking-[1.2px] text-muted">${sobre}</p>
+  <p class="mt-4 text-[11px] font-bold tracking-[1.2px] text-txt">${sobre}</p>
   <h2 class="font-display font-extrabold text-[24px] leading-[1.15] text-quacdark">${titulo}</h2>`; }
 
 /* MenuEsqueleto */
@@ -305,7 +305,7 @@ function pintarLista(estado){
   else {
     const lista = estado==='l-uno' ? COMERCIOS.slice(0,1) : COMERCIOS;
     cuerpo = `<p class="mt-3 text-[13.5px] text-txt leading-snug">Elige el comercio. Te enviamos al correo el certificado que corresponde a tu situación con él.</p>
-      ${seccion('TUS COMERCIOS', lista.map(c => filaComercio(c)))}`;
+      ${seccion('TUS COMERCIOS', lista.map(c => filaComercio(c)), 'text-txt')}`;
   }
   return `<div class="p-5 fade">${cab("ir('mas')",'TU CRÉDITO','Certificados y paz y salvo')}${cuerpo}</div>`;
 }
@@ -319,10 +319,10 @@ const fila = (k, v) => `<div class="flex items-center justify-between py-1.5"><s
 function obligacion(o){
   return `<div class="bg-white rounded-2xl px-4 pt-4 pb-2.5 ${o.cedidaATuAval?'ring-1 ring-quac/25':''}">
     <div class="flex items-start justify-between gap-2">
-      <div><p class="text-[11px] font-extrabold text-muted tracking-[1.2px]">OBLIGACIÓN N.º</p><p class="font-display font-bold text-[16px] text-quacdark tnum">${o.numero}</p></div>
+      <div><p class="text-[11px] font-extrabold text-txt tracking-[1.2px]">OBLIGACIÓN N.º</p><p class="font-display font-bold text-[16px] text-quacdark tnum">${o.numero}</p></div>
       ${pastilla(o)}
     </div>
-    <p class="mt-1 text-[12px] text-muted">Comercio: ${o.comercio}</p>
+    <p class="mt-1 text-[12px] text-txt">Comercio: ${o.comercio}</p>
     <div class="mt-2 border-t border-fondo pt-1">
       ${fila('Valor del cupo', cop(o.valorCupo))}
       ${fila('Saldo por pagar', cop(o.saldo))}
@@ -372,7 +372,7 @@ function pintarDetalle(estado){
     const varias = d.obligaciones.length > 1 ? `<p class="text-[11.5px] text-muted">Tus ${d.obligaciones.length} obligaciones con ${d.nombreEmpresa} van en un mismo documento.</p>` : '';
     const enCurso = estado==='s-encurso' ? aviso('', MSG_EN_CURSO) : '';
     cuerpo = `<div class="mt-4 space-y-3">
-      <p class="text-[11px] font-extrabold text-muted tracking-[1.2px] pl-1 pt-1">TUS OBLIGACIONES</p>
+      <p class="text-[11px] font-extrabold text-txt tracking-[1.2px] pl-1 pt-1">TUS OBLIGACIONES</p>
       ${d.obligaciones.map(obligacion).join('')}${varias}</div>`;
     /* Pie fijo al final (2026-11-27): aviso del 400 si lo hay, mensaje único y botón */
     const pie = `<div class="sticky bottom-0 mt-auto bg-white rounded-t-[20px] shadow-[0_-2px_12px_rgba(0,0,0,0.08)] px-5 pt-4 pb-5 space-y-3">
