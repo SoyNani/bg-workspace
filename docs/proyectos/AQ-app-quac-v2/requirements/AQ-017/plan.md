@@ -159,6 +159,14 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
 - Mockup alineado (pestaña `s-cupo`).
 - Tests: el bloque sale solo en POR CUOTAS y antes de «Entendido»; navegación de ida y vuelta; la ruta. En verde: 207 tests de certificados y mas, 222 de core. `analyze` limpio.
 
+**Contrato nuevo de la arquitecta (2026-11-30): «Antes de cancelar tu cupo».**
+- Servicio: `GET /v2/crmbaguer/CertificadosCartera/{empresa}/AntesDeCancelar`, mismo cliente y headers que el resto del feature.
+- Respuesta 200: `{status, data: {titulo, descripcion, items: [texto]}}`.
+- `PazYSalvoPorCuotasScreen` lo consume con `antesDeCancelarProvider` (autoDispose, época de sesión, `exigirSesion`). Muestra el título, la descripción (tarjeta con ícono de alerta) y los ítems con check, todo tal como llega y en texto oscuro.
+- Mientras carga, esqueleto. Un 400 con texto muestra ese texto; cualquier otra falla, el genérico. «Reintentar» vuelve a consultar.
+- Los botones «Continuar» y «Conservar mi cupo» de la presentación quedan por definir.
+- Tests: `certificados_antes_de_cancelar_api_test.dart` y `paz_y_salvo_por_cuotas_screen_test.dart`. 133 tests de certificados en verde y `analyze` limpio.
+
 ---
 
 ## Tasks OPS
