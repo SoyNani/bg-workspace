@@ -375,7 +375,7 @@ function pintarDetalle(estado){
   }
   else if (estado==='s-falla') cuerpo = tarjeta({ tono:'error', titulo:'No pudimos enviar tu solicitud',
       mensaje:'Tuvimos un problema al comunicarnos con el servicio. Inténtalo de nuevo en unos minutos.',
-      nota:`Si el problema sigue, comunícate con ${d.nombreEmpresa}: ${sac.tel} o ${sac.correo}.`,
+      nota:`Si el problema sigue, comunícate con ${d.nombreEmpresa}: ${sac.tel} o ${sac.correo}.`, notaOscura:true,
       acciones:[btnPrincipal('Reintentar','solicitar()'), btnVolver('Volver a comercios',"ir('l-dos')")] });
   else {
     const enCurso = estado==='s-encurso' ? aviso('', MSG_EN_CURSO) : '';
