@@ -276,14 +276,14 @@ const esqueleto = (n, alto) => `<div class="fade" aria-label="Cargando">${Array.
 const TONOS = { ok:['check','bg-aldia/15 text-aldia'], enCurso:['reloj','bg-lavender text-quacdark'], negada:['negada','bg-lavender text-quacdark'], error:['error','bg-err/10 text-err'] };
 const btnPrincipal = (t, f) => `<button onclick="${f}" class="btn-quac bg-quac text-white">${t}</button>`;
 const btnVolver = (t, f) => `<div class="pt-2"><button onclick="${f}" class="btn-quac text-quac">${t}</button></div>`;
-function tarjeta({tono, titulo, mensaje, nota, acciones}){
+function tarjeta({tono, titulo, mensaje, nota, acciones, lleno, notaOscura}){
   const [ico, cls] = TONOS[tono];
-  return `<div class="mt-4 bg-white rounded-2xl px-5 py-8 text-center fade">
+  return `<div class="mt-4 bg-white rounded-2xl px-5 py-8 text-center fade ${lleno?'flex-1 flex flex-col':''}">
     <div class="w-16 h-16 mx-auto rounded-full ${cls} flex items-center justify-center">${svg(ico,30,2.5)}</div>
     <p class="mt-4 font-display font-bold text-[19px] leading-tight text-quacdark">${titulo}</p>
     <p class="mt-2 text-[13px] leading-[1.5] text-txt">${mensaje}</p>
-    ${nota?`<p class="mt-3 text-[11px] text-muted leading-snug">${nota}</p>`:''}
-    <div class="mt-6">${acciones.join('')}</div></div>`;
+    ${nota?`<p class="mt-3 text-[11px] ${notaOscura?'text-txt':'text-muted'} leading-snug">${nota}</p>`:''}
+    <div class="${lleno?'mt-auto pt-6':'mt-6'}">${acciones.join('')}</div></div>`;
 }
 const negrita = (txt, frag) => frag && txt.includes(frag) ? txt.replace(frag, `<b class="font-extrabold">${frag}</b>`) : txt;
 
@@ -352,7 +352,7 @@ const bloquePazYSalvo = () => `<div class="mb-6 rounded-2xl bg-lavender/70 p-4 t
   <div class="min-w-0">
     <p class="font-display font-bold text-[14px] leading-tight text-quacdark">¿Necesitas el paz y salvo?</p>
     <p class="mt-1 text-[12.5px] text-txt leading-snug">Como tu cupo sigue activo, primero debemos cancelarlo.</p>
-    <button onclick="toast('Vista del paz y salvo de POR CUOTAS: contenido por definir')" class="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-quac underline underline-offset-2">Solicitar paz y salvo${svg('chevron',14,2.5)}</button>
+    <button onclick="toast('Vista del paz y salvo de POR CUOTAS: contenido por definir')" class="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-quac underline underline-offset-4">Solicitar paz y salvo${svg('chevron',14,2.5)}</button>
   </div></div>`;
 let DET = 'sinSaldo';
 function pintarDetalle(estado){
@@ -367,7 +367,7 @@ function pintarDetalle(estado){
     const r = RESP_SOLICITAR;
     cuerpo = tarjeta({ tono:'ok', titulo:'Solicitud recibida',
       mensaje: `${r.mensaje || TEXTO_PDF_48H}<br><b class="font-extrabold">${r.emailEnmascarado}</b>`,
-      nota:'Si no lo ves en tu bandeja de entrada, revisa spam o promociones.',
+      nota:'Si no lo ves, revisa spam o promociones.', notaOscura:true, lleno:true,
       acciones:[estado==='s-cupo' ? bloquePazYSalvo() : '', btnPrincipal('Entendido',"ir('l-dos')")] });
   }
   else if (estado==='s-falla') cuerpo = tarjeta({ tono:'error', titulo:'No pudimos enviar tu solicitud',
@@ -382,7 +382,7 @@ function pintarDetalle(estado){
     /* Pie fijo al final (2026-11-27): aviso del 400 si lo hay, mensaje único y botón */
     const pie = `<div class="sticky bottom-0 mt-auto bg-fondo px-5 pt-4 pb-5 space-y-3">
       ${enCurso}${mensajeCertificado}${botonSolicitar(estado==='s-enviando')}</div>`;
-    return `<div class="min-h-full flex flex-col fade"><div class="p-5 pb-6">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>${pie}</div>`;
+    return `<div class="min-h-full flex flex-col fade"><div class="p-5 pb-6 flex-1 flex flex-col">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>${pie}</div>`;
   }
   return `<div class="p-5 pb-8 fade">${cab(atras,'CERTIFICADOS Y PAZ Y SALVO', d.nombreEmpresa)}${cuerpo}</div>`;
 }
