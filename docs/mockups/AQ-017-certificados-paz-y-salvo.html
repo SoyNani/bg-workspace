@@ -305,7 +305,7 @@ function pintarLista(estado){
   else {
     const lista = estado==='l-uno' ? COMERCIOS.slice(0,1) : COMERCIOS;
     cuerpo = `<p class="mt-3 text-[13.5px] text-txt leading-snug">Elige el comercio. Te enviamos al correo el certificado que corresponde a tu situación con él.</p>
-      ${seccion('TUS COMERCIOS', lista.map(c => filaComercio(c)), 'text-txt')}`;
+      <div class="pt-4"><div class="bg-white rounded-2xl overflow-hidden">${lista.map(c => filaComercio(c)).join('<div class="ml-14 h-px bg-fondo"></div>')}</div></div>`;
   }
   return `<div class="p-5 fade">${cab("ir('mas')",'TU CRÉDITO','Certificados y paz y salvo')}${cuerpo}</div>`;
 }
