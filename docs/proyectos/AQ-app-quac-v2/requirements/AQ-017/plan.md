@@ -167,6 +167,24 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
 - Los botones «Continuar» y «Conservar mi cupo» de la presentación quedan por definir.
 - Tests: `certificados_antes_de_cancelar_api_test.dart` y `paz_y_salvo_por_cuotas_screen_test.dart`. 133 tests de certificados en verde y `analyze` limpio.
 
+**Decisión de la arquitecta (2026-11-30): preguntas y PQR de la cancelación del cupo.** Cambia D7 en lo que toca a `PreguntasCancelacion`: ahora sí se consume. `CancelacionCupo` sigue sin usarse; la solicitud se radica como PQR.
+- «Continuar» (pie fijo de «Antes de cancelar tu cupo») abre `/mas/certificados/:empresa/paz-y-salvo/preguntas` (`PreguntasCancelacionScreen`, «Cuéntanos por qué»).
+- Preguntas: `GET /v2/crmbaguer/CertificadosCartera/PreguntasCancelacion`, sin comercio ni NIT en la ruta (se supone igual al contrato T5; confirmar en pruebas). Se ordenan por `orden`.
+  - Con `opciones`: selección única.
+  - Sin opciones: texto libre de máximo 2.000 caracteres.
+  - `tipo` no decide nada, porque sus valores no están documentados.
+- «Enviar solicitud» se activa cuando las preguntas obligatorias tienen respuesta. Radica `POST /v2/pqr` (`local_docs/AQ-017/Documentacion servicio registrar PQR.md`) por `dioProvider`, con `TokenAPP` y el Bearer de la sesión; aquí un 401 sigue la regla general de la sesión.
+- `descripcion`: «Solicitud de cancelación de cupo para paz y salvo de POR CUOTAS.» y luego una línea «pregunta: respuesta» por cada pregunta respondida (opción elegida por la arquitecta).
+- Éxito: «Recibimos tu solicitud» con `n_ticket`, como la vista «pqr» de la presentación. «Entendido» vuelve a la lista de comercios.
+- Fallas: aviso sobre el botón, que sigue activo, y las respuestas se conservan.
+  - 429: límite de una hora.
+  - 422 y 502: su `mensaje`.
+  - El resto: genérico.
+- Mientras se envía, el back queda bloqueado.
+- **Pendiente de backend:** `nit_comercio` de POR CUOTAS. `nitPqrPorCuotasProvider` vale `null`, así que hoy la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio. Cuando backend entregue el NIT, solo cambia ese provider.
+- «Conservar mi cupo» queda por definir.
+- Tests: `cancelacion_cupo_api_test.dart`, `cancelacion_cupo_test.dart` y `preguntas_cancelacion_screen_test.dart`. En verde: 538 tests (certificados, paz_y_salvo, cupo, shared, core). `analyze` limpio.
+
 ---
 
 ## Tasks OPS
