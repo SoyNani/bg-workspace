@@ -1,13 +1,31 @@
 # Corte · MH-001 · 2026-11-30
 
-Fase cerrada: planear (en la misma sesión de iniciar, porque la arquitecta lo pidió)
-Siguiente: `/implementar MH-001` en sesión nueva
-Linaje: nace de `dev` en `flutter/ConnectionAPI` y `flutter/MobileBaguer` · Worktree: no creado · HEAD: —
+Fase cerrada: implementar (parcial: solo front, en la misma sesión de iniciar y planear porque la arquitecta lo pidió)
+Siguiente: `/implementar MH-001` en sesión nueva, con acceso de lectura a la base
+Linaje: nace de `dev`.
+- `flutter/MobileBaguer`: worktree `worktrees/MH-001/flutter/MobileBaguer`, `feature/MH-001` pusheada, HEAD `d5437562`.
+- `flutter/ConnectionAPI`: worktree no creado.
 
-Aprobado en esta sesión: spec con D1–D21 (D8 revisada por D16), mockup `docs/mockups/MH-001-horario-diciembre.html`, plan T1–T4 con reparto «una persona».
-Hecho: spec, mockup, plan y ficha escritos. El terreno del código lo leyó un subagente: no hay tests de malla en ningún repo, `ConnectionAPI` no tiene `AGENTS.md` ni proyecto de tests, y las reglas y el cálculo de horas extras viven en los procedimientos SQL.
+Aprobado en esta sesión: spec D1–D22 (D22 revisa a D19: el aviso de semana inválida va en la lista de tipos), plan T1–T4, reparto una persona.
 
-Bloqueo: acceso a datos caído. `AGENTS.md` §Datos no dice cómo consultar `pruebasbd`. Para T1 y T4 hay que leer la definición real de la tabla de tipos, la de asignaciones y los procedimientos `APP_MallaHoraria_*` (OPS-MH-001-0). Plazo de la spec: en producción antes del 1 de diciembre de 2026.
-Pendiente inmediato: `/implementar MH-001` en sesión nueva. Decisión de la arquitecta (2026-11-30): sin acceso a la base, avanzar **solo la parte de `flutter/MobileBaguer`** de T1 a T4 (reglas, chip, selector, confirmación y tests) sobre el contrato del plan, en `worktrees/MH-001/flutter/MobileBaguer` desde `origin/dev`. El back y el SQL de `ConnectionAPI` esperan el acceso de lectura (OPS-MH-001-0). Ninguna task se marca `[x]` hasta que esté su parte de back.
+Hecho:
+- **Front de T1 a T4** en `MobileBaguer`:
+  - Commits `e8b88838` (T1), `88bfcd7b` (T2), `a31bb99b` (T3) y `d5437562` (T4).
+  - Tests de malla 58/58. Suite 384/385: el único rojo es `estilos_test` por archivos fuera de malla (cartera, pcc, producto, activación de contratos), y ya fallaba en `origin/dev`.
+  - Cada task pasó por la revisión de estándares y la de spec, con sus P1 corregidos.
+  - El `.env` del worktree apunta a `dev`.
 
-No reabrir: D1–D21; partición T1–T4 (T1 primero y T2 ∥ T3 ∥ T4); reparto una persona; rama `feature/MH-001` (no `feature/malla-horaria`); informe y compensatorio de enero fuera de alcance; chip cian `#00B7D4` cerrado por defecto.
+Bloqueo: acceso a datos caído. Hay que habilitar el acceso de lectura a `pruebasbd` (OPS-MH-001-0) para leer la tabla de tipos, la de asignaciones y los procedimientos `APP_MallaHoraria_*`.
+
+Pendiente inmediato:
+- Crear `worktrees/MH-001/flutter/ConnectionAPI` desde `origin/dev` y escribir la parte back y SQL de T1 → T2 ∥ T3 ∥ T4 según el plan (`migracion.sql`, DTO, entidades, procedimientos). Ninguna task tiene `[x]` hasta que esté su back.
+- Pendientes de verificación:
+  - R6: las 4 pantallas en dispositivo contra el mockup. Hay que revisar si «Pendientes por compensar» se parte en varias líneas en teléfonos angostos.
+  - Requests y consultas contra `connectionapi-dev`.
+
+No reabrir:
+- D1–D22 y la partición T1–T4.
+- En `dev`, «Asignar Malla» aprueba directo: la confirmación de diciembre solo aparece si el JI tiene empleados de diciembre.
+- El `horasExtra` que se envía al aprobar un tipo de diciembre son las extras sin pendientes.
+- Las horas pendientes se limitan a 8.
+- La guardia de estilos ya no lista archivos de malla.

@@ -17,7 +17,7 @@ La solución es un tipo de horario con la casilla «Horario de diciembre». Este
 - [ ] Un tipo de diciembre acepta entre la jornada y jornada + extras + 8 horas semanales (con 42/12: de 42 a 62 h) y siempre va al flujo de aprobación.
 - [ ] Las horas que pasan de jornada + extras se muestran en el chip «Diciembre · N h pendientes» y no como extras. El chip va cerrado por defecto, se despliega con la explicación al tocarlo y es de color cian.
 - [ ] El chip aparece en la creación del tipo, en la aprobación y consulta de tipos (Jefe Superior y Jefe de Área) y en cada empleado de la malla que aprueba el Jefe Inmediato.
-- [ ] Al asignar un tipo de diciembre, el selector solo acepta semanas de domingo a sábado con al menos un día en diciembre. Una semana inválida muestra el aviso dentro del selector y apaga «Confirmar».
+- [ ] Un tipo de diciembre solo se asigna en semanas de domingo a sábado con al menos un día en diciembre. En una semana sin días de diciembre, los tipos de diciembre aparecen deshabilitados en la lista de tipos con la nota «Solo para semanas con días de diciembre» (D22).
 - [ ] Antes de aprobar la malla, el Jefe Inmediato ve una confirmación que dice que los empleados con tipo de diciembre quedan «Pendiente por compensatorio».
 - [ ] Cuando la malla aprobada baja al CRM, cada empleado con tipo de diciembre queda registrado como «Pendiente por compensatorio», con su asignación, tipo, semana, horas pendientes y fecha de aprobación.
 
@@ -31,7 +31,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42 y HorasExtraSemana 12.
 4. Dado un tipo de diciembre de 50 h, cuando se guarda, entonces va a aprobación con 8 h extras y «Diciembre · 0 h pendientes».
 5. Dado un tipo sin la casilla, cuando se programan 60 h, entonces se rechaza como hoy (tope 54 h).
 6. Dado un tipo de diciembre, cuando el Jefe Superior o el Jefe de Área lo ven en Aprobaciones o en Consultar tipos, entonces ven el chip cerrado y, al tocarlo, la explicación de las horas pendientes.
-7. Dado un tipo de diciembre en la asignación, cuando se eligen las semanas 29 nov–5 dic, 20–26 dic o 27 dic–2 ene de 2026, entonces «Confirmar» se habilita. Con 22–28 nov o 3–9 ene de 2027, se muestra el aviso y «Confirmar» se apaga.
+7. Dada la asignación con la semana 29 nov–5 dic, 20–26 dic o 27 dic–2 ene de 2026 elegida, cuando se abre la lista de tipos, entonces los tipos de diciembre se pueden elegir. Con 22–28 nov o 3–9 ene de 2027, aparecen deshabilitados con la nota y los tipos normales siguen disponibles (D22).
 8. Dada una malla con dos empleados, uno con tipo de diciembre de 60 h y otro con tipo normal, cuando el Jefe Inmediato toca «Aprobar», entonces la confirmación nombra al primero. Al aceptar y bajar al CRM, solo el primero queda «Pendiente por compensatorio» con 6 h.
 9. Dada una malla con tipo de diciembre que falla al bajar al CRM, cuando el Jefe Inmediato la aprueba, entonces no queda ninguna marca.
 10. Dado un tipo de diciembre de 50 h aprobado en una malla, cuando baja al CRM, entonces el empleado queda marcado con 0 h pendientes (D14).
@@ -67,6 +67,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42 y HorasExtraSemana 12.
 | D19 | Aviso de semana inválida en el selector; confirmación previa a aprobar la malla. | Dos componentes de UI nuevos. |
 | D20 | Chip cerrado por defecto, desplegable, color cyan400 `#00B7D4`. | Componente de chip reutilizado en las tres pantallas. |
 | D21 | Mockup aprobado. | Fuente de verdad visual. |
+| D22 | El aviso de semana inválida va en la lista de tipos (tipos de diciembre deshabilitados con nota), no en el selector de semanas, que queda como hoy. Revisa la parte del selector de D19 y la pestaña 3 del mockup. | El selector no recibe el tipo; la lista de tipos sí conoce la semana. |
 
 ## 6. Contratos
 

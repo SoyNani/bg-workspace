@@ -22,7 +22,7 @@
 | «Un tipo de diciembre acepta entre la jornada y jornada + extras + 8 horas semanales (con 42/12: de 42 a 62 h) y siempre va al flujo de aprobación.» | T1 |
 | «Las horas que pasan de jornada + extras se muestran en el chip «Diciembre · N h pendientes» y no como extras. El chip va cerrado por defecto, se despliega con la explicación al tocarlo y es de color cian.» | T1, T2 |
 | «El chip aparece en la creación del tipo, en la aprobación y consulta de tipos (Jefe Superior y Jefe de Área) y en cada empleado de la malla que aprueba el Jefe Inmediato.» | T1, T2, T4 |
-| «Al asignar un tipo de diciembre, el selector solo acepta semanas de domingo a sábado con al menos un día en diciembre. Una semana inválida muestra el aviso dentro del selector y apaga «Confirmar».» | T3 |
+| «Un tipo de diciembre solo se asigna en semanas de domingo a sábado con al menos un día en diciembre. En una semana sin días de diciembre, los tipos de diciembre aparecen deshabilitados en la lista de tipos con la nota «Solo para semanas con días de diciembre» (D22).» | T3 |
 | «Antes de aprobar la malla, el Jefe Inmediato ve una confirmación que dice que los empleados con tipo de diciembre quedan «Pendiente por compensatorio».» | T4 |
 | «Cuando la malla aprobada baja al CRM, cada empleado con tipo de diciembre queda registrado como «Pendiente por compensatorio», con su asignación, tipo, semana, horas pendientes y fecha de aprobación.» | T4 |
 
@@ -56,7 +56,7 @@
 - Dónde valida hoy el back el total semanal y los descansos: POR CONFIRMAR al leer los procedimientos; la regla de diciembre se aplica en ese mismo punto. Si hoy el back no valida, se agrega en el procedimiento que guarda los días al completar la semana.
 **Costura de prueba:** `test/presentation/rh/malla_horaria/schedule_type_test.dart` (nuevo, `git add -f`) sobre `validateCreation` y el cálculo de pendientes/extras: 60 h → válido, 12 extras, 6 pendientes; 50 h → 8 extras, 0 pendientes; 63 h → `above_maximum`; 41 h → `below_minimum`; 1 descanso con diciembre → rechazo; tipo normal 60 h → `above_maximum`. Widget test del chip: cerrado muestra «Diciembre · 6 h pendientes», al tocar muestra la explicación. Back sin proyecto de tests: verificación por request.
 **Verificación:** `flutter test test/presentation/rh/malla_horaria/`; contra `connectionapi-dev`: crear tipo de 60 h con la bandera → 200 y la fila con `EsHorarioDiciembre = 1` y pendiente de aprobación; con `esFestivo: true` → error; 63 h → error; pantalla de creación vista según la pestaña 1 del mockup.
-- [ ] Hecha · evidencia:
+- [ ] Hecha · evidencia: front en `e8b88838` (`flutter test test/presentation/rh/malla_horaria/` 22/22; revisión estándares y spec sin P0, P1 corregidos: tope 8 en pendientes, aviso y botón atenuado del mockup). Pendiente: back y SQL (sin BD), pantalla en dispositivo (R6). Decisión: el bloc también aplica la regla al modificar un tipo de diciembre.
 
 ### Task 2: Chip de diciembre en aprobación y consulta de tipos
 **Repo:** `flutter/ConnectionAPI`, `flutter/MobileBaguer`
@@ -70,7 +70,7 @@
 **Contrato:** `GET api/malla-horaria/bodegas/{bodega}/tipos-horario` agrega por tipo `"esHorarioDiciembre": true, "horasPendientes": 6, "horasExtras": 12` (con 60 h programadas, jornada 42 y extras 12). Tipos normales: `esHorarioDiciembre: false, horasPendientes: 0`, el resto sin cambios.
 **Costura de prueba:** widget test en `test/presentation/rh/malla_horaria/approval_card_test.dart` (nuevo): un tipo de diciembre de 60 h pinta el chip con 6 h y extras 12; un tipo normal no pinta el chip.
 **Verificación:** `flutter test`; `GET` de tipos contra `connectionapi-dev` con el tipo de T1 → campos esperados; pantalla de aprobación vista como JS y como JA según la pestaña 2 del mockup.
-- [ ] Hecha · evidencia:
+- [ ] Hecha · evidencia: front en `88bfcd7b` (malla 34/34; revisión sin P0, P1 corregidos: sin regresión si falta HorasExtraSemana, línea «Pendientes por compensar» en Consultar tipos). Decisiones: el `horasExtra` que se envía al aprobar un tipo de diciembre son las extras sin pendientes (D4/D7); «Modificar y aprobar» abre con la casilla del tipo. Pendiente: back y SQL (sin BD), pantalla en dispositivo (R6; posible salto de línea de «Pendientes por compensar» en teléfonos angostos).
 
 ### Task 3: Asignación del tipo de diciembre solo en semanas de diciembre
 **Repo:** `flutter/ConnectionAPI`, `flutter/MobileBaguer`
@@ -84,7 +84,7 @@
 **Contrato:** `POST api/malla-horaria/asignacionesV2` body sin cambios (`[{ "idTipo": 120, "codigo": "1020304050", "fechaDesde": "2026-11-22", "fechaHasta": "2026-11-28", "bodega": "001" }]`); con tipo de diciembre responde error «La semana no tiene días de diciembre». Regla: válida si `mes(fechaDesde) = 12` o `mes(fechaHasta) = 12`.
 **Costura de prueba:** `test/presentation/rh/malla_horaria/december_week_test.dart` (nuevo): 22–28 nov ✗, 29 nov–5 dic ✓, 20–26 dic ✓, 27 dic–2 ene ✓, 3–9 ene ✗; tipo normal: todas ✓.
 **Verificación:** `flutter test`; `POST asignacionesV2` contra `connectionapi-dev` con 22–28 nov → error y con 29 nov–5 dic → OK; selector visto según la pestaña 3 del mockup.
-- [ ] Hecha · evidencia:
+- [ ] Hecha · evidencia: front en el commit «MH-001 T3 (front)» (malla 43/43). La revisión de spec encontró que el selector no conoce el tipo (la semana se elige antes) → D22: el aviso va en la lista de tipos y el selector queda como hoy. Cambiar la semana borra los tipos elegidos, así que no queda un tipo de diciembre en una semana inválida. Pendiente: back y SQL (sin BD), pantalla en dispositivo (R6).
 
 ### Task 4: Marca «Pendiente por compensatorio» al aprobar la malla
 **Repo:** `flutter/ConnectionAPI`, `flutter/MobileBaguer`
@@ -113,7 +113,7 @@ CREATE TABLE APP_MallaHoraria_PendienteCompensatorio (
 Una fila por asignación aprobada con tipo de diciembre; reaprobar no duplica (`UNIQUE`). `POST api/malla-horaria/aprobar-mallaV2` body y respuesta sin cambios (`{ "fechaDesde": "2026-12-20", "fechaHasta": "2026-12-26", "bodega": "001" }`). Si el CRM se llama fuera del procedimiento (POR CONFIRMAR al leerlo), la marca se escribe solo tras la respuesta exitosa.
 **Costura de prueba:** widget test en `test/presentation/rh/malla_horaria/approve_malla_dialog_test.dart` (nuevo): con un empleado de diciembre (6 h) y uno normal, la confirmación nombra solo al primero y el chip aparece solo en su fila. Back: query de verificación.
 **Verificación:** contra la base de desarrollo, aprobar una malla con un empleado de diciembre de 60 h y uno normal → `SELECT * FROM APP_MallaHoraria_PendienteCompensatorio WHERE FechaDesde = '2026-12-20'` devuelve una fila con 6 h; ese empleado no tiene descanso generado esa semana; con fallo simulado del CRM → 0 filas. Diálogo visto según la pestaña 4 del mockup.
-- [ ] Hecha · evidencia:
+- [ ] Hecha · evidencia: front en `d5437562` (malla 58/58; suite 384/385, el único rojo es la guardia de estilos por archivos fuera de malla, previo). Revisión sin P0; P1 corregidos: «Malla aprobada» solo con respuesta exitosa del API, timeout sin afirmar que nadie quedó marcado. Decisiones: en `dev` «Asignar Malla» aprueba directo (sin diálogo desde `cb08bfd1`); el diálogo con confirmación se muestra solo si el JI tiene empleados de diciembre. Si se aborta la aprobación porque falló el guardado previo, ahora es error también para mallas sin diciembre (antes, falso éxito). Línea base de estilos bajada en dos páginas. Pendiente: back, SQL y tabla (sin BD), pantalla en dispositivo (R6).
 
 ---
 
