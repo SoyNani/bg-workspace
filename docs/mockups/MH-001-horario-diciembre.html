@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Malla horaria · Horario de diciembre · prototipo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons+Round" rel="stylesheet">
+<style>
+/* AppColors (lib/core/config/theme/app_colors.dart) */
+:root{--dp:#0D1B2A;--ds:#1B2B3A;--n900:#121926;--n700:#364152;--n600:#4B5565;--n500:#697586;--n400:#9AA4B2;--n300:#CDD5DF;--n200:#E3E8EF;--brand:#A1FF0A;--ok:#03A85D;--ok3:#2DB978;--w4:#FFBA3A;--w5:#D49B30;--w3:#FFC55B;--d4:#FF3E38;--d5:#D4342F;--d3:#FF5E59;--info:#55A4F8;--purple:#7D4EFF;--dec:#00B7D4;--dec-rgb:0,183,212}
+body{font-family:Poppins,sans-serif;background:#0b0f17;color:#fff}
+.mi{font-family:'Material Icons Round';font-size:inherit;line-height:1;font-weight:normal;font-style:normal;display:inline-block;vertical-align:middle}
+.phone{width:390px;height:800px;background:var(--dp);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:28px;border:6px solid #000;flex-shrink:0}
+.sc{overflow-y:auto;scrollbar-width:none}.sc::-webkit-scrollbar{display:none}
+.sw{padding:6px 10px;border-radius:8px;border:1px solid #334;background:#161d2b;font-size:12px;text-align:left}.sw.on{background:#2b3a55;border-color:#7aa2ff}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:20}
+.dlg{position:absolute;z-index:21;background:var(--ds);border-radius:20px;display:flex;flex-direction:column;overflow:hidden}
+.mini{width:32px;height:18px;border-radius:9px;background:var(--n700);position:relative;flex-shrink:0;transition:.2s}
+.mini i{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--n500);transition:.2s}
+.mini.on{background:rgba(161,255,10,.4)}.mini.on i{left:16px;background:var(--brand)}
+.mini.off{opacity:.35}
+.inp{background:transparent;border:1px solid var(--n700);border-radius:12px;padding:12px;font-size:13px;color:#fff;width:100%;position:relative}
+.inp small{position:absolute;top:-8px;left:10px;background:var(--ds);padding:0 4px;color:var(--n400);font-size:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:4px 8px;font-size:11px;font-weight:500;border:1px solid}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:4px 8px;font-size:11px;font-weight:500}
+.obtn{height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;border:1px solid;width:100%}
+.prop{border:1.5px dashed #FFBA3A;background:rgba(255,186,58,.08);color:#FFC55B;border-radius:10px;padding:8px 10px;font-size:11px;line-height:1.35}
+.dec{background:rgba(var(--dec-rgb),.1);border:1px solid rgba(var(--dec-rgb),.3);color:var(--dec)}
+@keyframes spin{to{transform:rotate(360deg)}}.spin{width:18px;height:18px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite;display:inline-block}
+@keyframes pulse2{0%,100%{opacity:.3}50%{opacity:1}}.shimmer{animation:pulse2 1.5s ease-in-out infinite}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}.pop{animation:pop .45s ease-out}
+.toast{position:absolute;left:16px;right:16px;bottom:24px;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;z-index:40;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+input[type=range]{width:100%}
+</style></head>
+<body class="min-h-screen p-6 flex gap-10 flex-wrap justify-center items-start">
+
+<div class="w-80">
+  <h1 class="text-lg font-semibold mb-1">Malla horaria · Horario de diciembre</h1>
+  <p class="text-sm text-slate-400 mb-4">Un tipo de horario que solo se usa en diciembre. Se trabajan los 7 días y el tope semanal sube 8 horas. Esas horas no se pagan como extras: quedan pendientes por compensar.</p>
+
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Pantalla</p>
+  <div class="flex flex-col gap-2 mb-4" id="swPantalla"></div>
+  <p class="text-xs text-slate-400 mb-2 font-semibold">Estado</p>
+  <div class="flex flex-col gap-1 mb-4" id="swEstado"></div>
+  <div id="extra" class="mb-4"></div>
+
+  <div class="text-xs text-slate-400 mt-4 leading-relaxed" id="notas"></div>
+</div>
+
+<div class="phone" id="ph"></div>
+
+<script>
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s);
+const mi=n=>`<span class="mi">${n}</span>`;
+const MES=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const JOR=42, EXT=12, MAS=8;               // parámetros del ejemplo: jornada 42, extras 12
+const fmtH=h=>(Math.round(h*10)/10).toString().replace('.',',');
+const S={
+  dc:{}, pant:'crear',
+  /* 1 crear */ dic:false, esp:false, fest:false, horas:42, fase:'form', dia:0, errDlg:false,
+  /* 2 aprobación */ rol:'JS', est:'pendiente', dlgAp:null, exp:true,
+  /* 3 asignación */ semIni:new Date(2026,11,27), picker:true, foco:new Date(2026,11,1), confirmada:null,
+  /* 4 malla JI */ f4:'resumen'
+};
+const PANT=[['crear','1 · Crear tipo de horario'],['aprobar','2 · Aprobación del tipo'],['asignar','3 · Asignación a un empleado'],['malla','4 · Aprobar la malla (Jefe Inmediato)']];
+const ESTADOS={
+ crear:[['base','Sin marcar (como hoy)'],['dic60','Diciembre · 60 h (12 extras + 6 pendientes)'],['err','Diciembre · error: pasa de 62 h'],['bajo','Diciembre · error: menos de 42 h'],['guardando','Guardando'],['exito','Tipo creado']],
+ aprobar:[['pendiente','Pendiente'],['aprobado','Aprobado'],['rechazado','Rechazado']],
+ asignar:[['errNov','Rechazada · 22 a 28 de nov'],['okNov','Válida · 29 nov a 5 dic'],['ok1','Válida · 20 a 26 de dic'],['ok2','Válida · 27 dic a 2 ene'],['errEne','Rechazada · 3 a 9 de ene'],['conf','Semana confirmada']],
+ malla:[['resumen','Resumen de la malla'],['confirma','Confirmación antes de aprobar'],['carga','Aprobando…'],['exito','Éxito'],['falla','Falla']]
+};
+
+/* ---------- panel lateral ---------- */
+function panel(){
+  $('#swPantalla').innerHTML=PANT.map(([k,t])=>`<button class="sw ${S.pant===k?'on':''}" onclick="S.pant='${k}';irEstado(null);draw()">${t}</button>`).join('');
+  $('#swEstado').innerHTML=ESTADOS[S.pant].map(([k,t])=>`<button class="sw ${estadoActual()===k?'on':''}" onclick="irEstado('${k}');draw()">${t}</button>`).join('');
+  let ex='';
+  if(S.pant==='crear') ex=`<p class="text-xs text-slate-400 mb-1 font-semibold">Horas de la semana: <b id="hv">${fmtH(S.horas)}</b> h</p><input type="range" min="30" max="70" step="1" value="${S.horas}" oninput="S.horas=+this.value;$('#hv').textContent=fmtH(S.horas);draw(true)"><p class="text-[11px] text-slate-500 mt-1">Parámetros del ejemplo: jornada ${JOR} h, extras ${EXT} h.</p>`;
+  if(S.pant==='aprobar') ex=`<p class="text-xs text-slate-400 mb-1 font-semibold">Quién aprueba</p><div class="flex gap-2"><button class="sw ${S.rol==='JS'?'on':''}" onclick="S.rol='JS';draw()">Jefe Superior</button><button class="sw ${S.rol==='JA'?'on':''}" onclick="S.rol='JA';draw()">Jefe de Área</button></div>`;
+  $('#extra').innerHTML=ex;
+  $('#notas').innerHTML=NOTAS[S.pant];
+}
+function estadoActual(){
+  if(S.pant==='crear'){ if(S.fase==='guardando')return'guardando'; if(S.fase==='exito')return'exito'; if(!S.dic)return'base'; return S.horas>JOR+EXT+MAS?'err':S.horas<JOR?'bajo':(S.horas===60?'dic60':''); }
+  if(S.pant==='aprobar') return S.est;
+  if(S.pant==='asignar'){ if(S.confirmada)return'conf'; return S.sel||''; }
+  return S.f4;
+}
+function irEstado(k){
+  if(k===null){ if(S.pant==='crear'){S.fase='form';} if(S.pant==='aprobar'){S.est='pendiente';S.dlgAp=null;} if(S.pant==='asignar'){S.picker=true;S.confirmada=null;S.semIni=new Date(2026,11,27);S.foco=new Date(2026,11,1);S.sel='ok2';} if(S.pant==='malla'){S.f4='resumen';} return; }
+  if(S.pant==='crear'){ S.fase='form'; S.errDlg=false; S.esp=false;S.fest=false;
+    if(k==='base'){S.dic=false;S.horas=42;} if(k==='dic60'){S.dic=true;S.horas=60;} if(k==='err'){S.dic=true;S.horas=64;} if(k==='bajo'){S.dic=true;S.horas=38;}
+    if(k==='guardando'){S.dic=true;S.horas=60;S.fase='guardando';} if(k==='exito'){S.dic=true;S.horas=60;S.fase='exito';} }
+  if(S.pant==='aprobar'){S.est=k;S.dlgAp=null;}
+  if(S.pant==='asignar'){ S.sel=k; S.confirmada=null; S.picker=true;
+    const m={ok1:[2026,11,20],ok2:[2026,11,27],okNov:[2026,10,29],errNov:[2026,10,22],errEne:[2027,0,3]};
+    if(k==='conf'){S.semIni=new Date(2026,11,27);S.confirmada=S.semIni;S.picker=false;S.sel='conf';}
+    else{const d=m[k];S.semIni=new Date(d[0],d[1],d[2]);S.foco=new Date(d[0],d[1],1);} }
+  if(S.pant==='malla') S.f4=k;
+}
+
+/* ---------- notas por pantalla ---------- */
+const NOTAS={
+crear:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+<p>· Nueva casilla «Horario de diciembre», aparte de «Horario especial». Se puede crear en cualquier fecha del año.</p>
+<p class="mt-1">· Al marcarla: los 7 días son laborales y no se puede marcar descanso. El tope semanal pasa de jornada + extras a jornada + extras + 8 (ejemplo: 42 + 12 + 8 = 62 h).</p>
+<p class="mt-1">· Las horas por encima de 54 se muestran como «pendientes por compensar»; las extras llegan hasta 12.</p>
+<p class="mt-1">· El tipo siempre va a aprobación. No se deja guardar con menos de 42 h ni con más de 62 h.</p>
+<p class="mt-1">· Marcar «Horario de diciembre» desactiva «Horario especial» y «Horario con Festivos».</p>
+<p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+<p>Encabezado del diálogo, «Horario especial» con motivo y vigencia, «Horario con Festivos», nombre, descripción, selector de días, tarjeta del día, almuerzo, «Copiar horario a todos los días», contador de horas y botones.</p>`,
+aprobar:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+<p>· En la tarjeta del tipo, junto al nombre, sale la etiqueta «Horario especial de diciembre» y debajo «6 h pendientes por compensar».</p>
+<p class="mt-1">· «Extras» muestra 12 h: las 6 h pendientes no se suman a las extras. «Total semana» sí las incluye (60 h).</p>
+<p class="mt-1">· El Jefe Superior y el Jefe de Área aprueban como hoy: ambos deben decidir y la decisión del Jefe de Área manda. Toca «Aprobar» o «Rechazar» para ver el aviso.</p>
+<p class="mt-1">· Aprobado y rechazado se ven en la pestaña «Consultar Tipos».</p>
+<p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+<p>Barra superior, pestañas, filtros, línea de tiempo de aprobaciones, botones (incluido «Modificar y aprobar», que no cambia) y avisos.</p>`,
+asignar:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+<p>· Regla: la semana (domingo a sábado) es válida si al menos un día cae en diciembre.</p>
+<p class="mt-1">· El selector real elige semanas completas de domingo a sábado. Toca cualquier día del calendario: se marca su semana y se valida al momento.</p>
+<p class="mt-1">· Si no cumple, sale el aviso y «Confirmar» queda apagado.</p>
+<p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+<p>Tarjeta «Seleccionar semana», calendario D L M X J V S, «Semana seleccionada», botones y barra inferior «Asignar Malla».</p>`,
+malla:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
+<p>· Hoy el Jefe Inmediato aprueba desde «Confirmación de Asignación» con el botón «Aprobar Malla».</p>
+<p class="mt-1">· Si un empleado tiene el tipo de diciembre, su tarjeta muestra la etiqueta y sus horas pendientes por compensar.</p>
+<p class="mt-1">· Al tocar «Aprobar Malla» sale una confirmación que dice que esos empleados quedan marcados como «Pendiente por compensatorio». Se marcan aunque tengan 0 h pendientes.</p>
+<p class="mt-1">· Tras aprobar, la malla baja al CRM. Si falla, no queda marca.</p>
+<p class="font-semibold text-slate-200 mt-3 mb-1">Fuera de este mockup</p>
+<p>Informe de quiénes están pendientes y el compensatorio de enero.</p>
+<p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
+<p>Encabezado del diálogo, rango de fechas, tarjeta de empleado con detalle por día y botones.</p>`
+};
+
+/* ---------- 1 · crear tipo de horario ---------- */
+function totales(){
+  const dic=S.dic,h=S.horas,min=JOR,max=JOR+EXT+(dic?MAS:0);
+  const extras=Math.min(Math.max(h-JOR,0),EXT), pend=dic?Math.min(Math.max(h-(JOR+EXT),0),MAS):0;
+  return {dic,h,min,max,extras,pend,err:h>max,bajo:h<min};
+}
+function switchRow(label,on,click,off){return `<div class="flex items-center gap-2 py-1 pl-1.5 ${off?'':'cursor-pointer'}" ${off?'':`onclick="${click}"`}><span style="font-size:13px;font-weight:500;${off?'color:var(--n500)':''}">${label}</span><span class="mini ${on?'on':''} ${off?'off':''}"><i></i></span></div>`}
+function contador(t){
+  const col=t.err||t.bajo?'var(--d4)':t.h>t.min?'var(--w4)':'var(--brand)';
+  const prog=Math.min(t.h/t.max,1.1)*100, mark=t.min/t.max*100;
+  return `<div style="border-radius:14px;padding:12px 14px;background:${col}0D">
+   <div class="flex items-center gap-1.5" style="font-size:12px;font-weight:600;color:var(--n300)"><span class="mi" style="color:${col};font-size:16px">schedule</span>Horas programadas</div>
+   <div class="flex items-end mt-2"><span style="font-size:20px;font-weight:800;color:${col};line-height:1">${fmtH(t.h)}</span><span style="font-size:14px;font-weight:600;color:${col};opacity:.7;margin:0 0 3px 2px">h</span><span class="ml-auto" style="font-size:10px;color:var(--n300)">Mín ${t.min}h | Máx ${t.max}h</span></div>
+   <div style="position:relative;margin-top:8px"><div style="height:6px;border-radius:3px;background:var(--n700)"></div><div style="position:absolute;top:0;height:6px;border-radius:3px;background:${col};width:${prog}%;max-width:100%"></div><div style="position:absolute;top:-2px;left:calc(${mark}% - 1px);width:2px;height:10px;border-radius:1px;background:var(--n400)"></div></div>
+   ${t.dic?`<div class="flex gap-2 mt-3">
+      <div style="flex:1;border-radius:10px;padding:6px 8px;background:rgba(255,186,58,.1);border:1px solid rgba(255,186,58,.3)"><div style="font-size:10px;color:var(--n400)">Extras</div><div style="font-size:14px;font-weight:600;color:var(--w3)">${fmtH(t.extras)} h</div></div>
+      <div style="flex:1;border-radius:10px;padding:6px 8px" class="dec"><div style="font-size:10px;color:var(--n400)">Pendientes por compensar</div><div style="font-size:14px;font-weight:600">${fmtH(t.pend)} h</div></div></div>`:''}
+   ${t.bajo?`<div class="flex gap-2 mt-3" style="color:var(--d3);font-size:12px">${mi('error_outline')}<span>Faltan ${fmtH(t.min-t.h)} h. El mínimo de la semana es ${t.min} h.</span></div>`:''}
+   ${t.err?`<div class="flex gap-2 mt-3" style="color:var(--d3);font-size:12px">${mi('error_outline')}<span>Pasa del máximo de ${t.max} h. Quita ${fmtH(t.h-t.max)} h para poder crear el tipo.</span></div>`:''}
+  </div>`;
+}
+const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+function timeField(l,ic,v,c){return `<div style="flex:1;border-radius:12px;border:1px solid var(--n700);background:rgba(18,25,38,.5);padding:12px;text-align:center"><span class="mi" style="font-size:20px;color:${c||'var(--brand)'}">${ic}</span><div style="font-size:10px;color:var(--n400);margin-top:4px">${l}</div><div style="font-size:16px;font-weight:600;margin-top:4px">${v}</div></div>`}
+function crear(){
+  const t=totales(), dic=S.dic, busy=S.fase==='guardando';
+  const rest=(S.dia===6&&!dic);
+  const chips=DIAS.map((d,i)=>{const sel=S.dia===i,r=i===6&&!dic;return `<div onclick="S.dia=${i};draw(true)" style="min-width:70px;width:70px;padding:8px;border-radius:12px;text-align:center;cursor:pointer;background:${sel?'var(--brand)':'var(--dp)'};border:${sel?2:1}px solid ${sel?'var(--brand)':'var(--n700)'}"><div style="font-size:12px;font-weight:700;color:${sel?'var(--dp)':'#fff'}">${d.slice(0,3)}</div><div style="font-size:9px;font-weight:500;color:${sel?'var(--dp)':'var(--n400)'}">${r?'DESC':'7:00 AM'}</div></div>`}).join('');
+  const espanel=S.esp?`<div style="margin-top:10px;border-radius:14px;background:var(--dp);border:1px solid rgba(161,255,10,.2);padding:11px 14px 14px">
+     <div class="flex items-center gap-2" style="font-size:12px;font-weight:600">${mi('info_outline')}<span style="color:var(--brand)"></span>Detalles del horario especial<span class="mi ml-auto" style="color:var(--n500);font-size:18px">keyboard_arrow_down</span></div>
+     <div style="height:1px;background:var(--n700);margin:10px 0"></div>
+     <div style="font-size:11px;color:var(--n300);margin-bottom:6px">Motivo <span style="color:var(--d4)">*</span></div>
+     <div style="border:1px solid var(--n700);border-radius:10px;padding:10px 12px;font-size:13px;font-weight:200;color:var(--n500);background:var(--ds)">Ej: Temporada alta, evento especial...</div>
+     <div style="font-size:11px;color:var(--n300);margin:12px 0 6px">Vigencia hasta <span style="color:var(--d4)">*</span></div>
+     <div class="flex items-center gap-2" style="border:1px solid var(--n700);border-radius:10px;padding:11px 12px;background:var(--ds);font-size:12px;font-weight:500;color:var(--n500)">${mi('event')}Seleccionar fecha</div></div>`:'';
+  const diaCard=`<div style="padding:16px;border-radius:16px;background:var(--dp);border:1px solid rgba(161,255,10,.2)">
+    <div style="font-size:16px;font-weight:700;color:var(--brand)">${DIAS[S.dia]}</div>
+    <div style="margin-top:16px">${rest?`<div style="padding-top:8px;font-size:14px;font-weight:700;color:var(--n400)">Día de Descanso</div>`:`<div class="flex gap-3">${timeField('Hora Entrada','login','7:00 AM')}${timeField('Hora Salida','logout','4:00 PM')}</div>
+      <div style="font-size:13px;font-weight:500;margin:16px 0 8px">Horario de Almuerzo</div>
+      <div class="flex gap-3">${timeField('Inicio','lunch_dining','12:00 PM','var(--w4)')}${timeField('Fin','restaurant','1:00 PM','var(--w4)')}</div>`}</div>
+    <div class="flex items-center gap-2 mt-4">
+      <span class="mini ${rest?'on':''} ${dic?'off':''}" style="width:52px;height:30px;border-radius:15px;${rest?'':'background:var(--n700)'}"><i style="width:22px;height:22px;top:4px;left:${rest?26:4}px"></i></span>
+      <div><div style="font-size:12px;font-weight:500;color:${dic?'var(--n500)':'var(--n300)'}">Marcar como día de descanso</div><div style="font-size:11px;color:var(--n400)">${dic?'No disponible en el horario de diciembre: se trabajan los 7 días':'(Máx. 1 día de descanso por tipo)'}</div></div></div>
+  </div>`;
+  const aviso=dic?`<div style="margin-top:8px">${decChip('cr',t.pend,'Tope semanal: '+JOR+' + '+EXT+' + '+MAS+' = '+(JOR+EXT+MAS)+' h. Este tipo va a aprobación del Jefe Superior y del Jefe de Área.')}</div>`:'';
+  const dialog=`<div class="dim"></div><div class="dlg" style="left:40px;right:40px;top:24px;bottom:24px">
+   <div class="flex items-center gap-3" style="padding:20px;background:var(--dp)"><span style="padding:12px;border-radius:12px;background:rgba(161,255,10,.15);color:var(--brand);font-size:24px" class="mi">access_time_rounded</span><div style="flex:1;font-size:16px;font-weight:600">Tipo de Horario</div><span class="mi" style="color:var(--n400);font-size:24px">close</span></div>
+   <div class="sc" style="flex:1;padding:20px;${busy?'opacity:.5;pointer-events:none':''}">
+     ${switchRow('Horario especial',S.esp,"S.esp=!S.esp;draw(true)",dic)}
+     ${espanel}
+     <div style="display:flex;align-items:center;gap:6px">${switchRow('Horario de diciembre',dic,"toggleDic()")}<span class="chip" style="border-color:rgba(var(--dec-rgb),.3);background:rgba(var(--dec-rgb),.1);color:var(--dec);padding:1px 6px;font-size:9px">Nuevo</span></div>
+     ${switchRow('Horario con Festivos',S.fest,"S.fest=!S.fest;draw(true)",dic)}
+     <div style="height:1px;background:var(--n700);margin:6px 0 14px"></div>
+     <div class="inp"><small>Nombre del Tipo de Horario</small>${dic?'Horario diciembre tienda':'Horario tienda 42 h'}</div>
+     <div class="inp mt-3"><small>Descripción (Opcional)</small>${dic?'7 días, sin descanso':'<span style="color:var(--n500)">Descripción breve del tipo de horario</span>'}</div>
+     <div style="font-size:14px;font-weight:500;margin:16px 0 12px">Selecciona el día a configurar</div>
+     <div class="sc flex gap-2" style="height:60px;overflow-x:auto">${chips}</div>
+     <div style="margin-top:16px">${contador(t)}</div>
+     ${aviso}
+     <div style="margin-top:16px">${diaCard}</div>
+     <div class="obtn mt-4" style="color:var(--info);border-color:var(--info);border-width:1.5px">${mi('content_copy')}Copiar horario a todos los días</div>
+   </div>
+   <div class="flex gap-3" style="padding:16px;background:var(--dp);border-top:1px solid rgba(54,65,82,.5)">
+     <div class="obtn" style="color:var(--n300);border-color:var(--n600);height:48px">Cancelar</div>
+     <div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp);font-weight:700;height:48px;${t.err?'opacity:.45':''}${t.bajo?';opacity:.45':''}" onclick="${busy?'':'crearTipo()'}">${busy?'<span class="spin"></span>Creando…':'Crear Tipo de Horario'}</div>
+   </div></div>`;
+  let over='';
+  if(S.errDlg) over=`<div class="dim" style="z-index:30"></div><div class="dlg" style="z-index:31;left:24px;right:24px;top:230px;padding:20px">
+     <div class="flex items-center gap-2" style="color:var(--w4);font-size:16px;font-weight:600"><span class="mi" style="font-size:24px">warning_amber_rounded</span>${t.bajo?'Faltan horas':'Pasa del máximo'}</div>
+     <p style="font-size:14px;color:var(--n300);margin:12px 0">El tipo suma ${fmtH(t.h)} h y la semana debe tener entre ${t.min} h y ${t.max} h. Ajusta los horarios.</p>
+     <div class="obtn" style="background:var(--w4);border-color:var(--w4);color:var(--dp)" onclick="S.errDlg=false;draw(true)">Entendido</div></div>`;
+  if(S.fase==='exito') over=`<div class="dim" style="z-index:30"></div><div class="dlg" style="z-index:31;left:24px;right:24px;top:210px;padding:24px;text-align:center;align-items:center">
+     <div class="pop" style="width:72px;height:72px;border-radius:50%;background:rgba(3,168,93,.15);display:flex;align-items:center;justify-content:center;color:var(--ok);font-size:44px"><span class="mi">check_circle</span></div>
+     <div style="font-size:16px;font-weight:700;margin-top:14px">Tipo de horario creado</div>
+     <p style="font-size:13px;color:var(--n300);margin:8px 0 16px">«Horario diciembre tienda» quedó pendiente de aprobación del Jefe Superior y del Jefe de Área.</p>
+     <div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp)" onclick="S.fase='form';draw()">Entendido</div></div>`;
+  return fondoMenu('Tipos de horario')+dialog+over;
+}
+function fondoMenu(titulo){return `<div style="padding:14px 16px;background:var(--dp);font-size:16px;font-weight:600;text-align:center">${titulo}</div><div style="flex:1;padding:16px"><div style="height:70px;border-radius:14px;background:var(--ds);margin-bottom:12px"></div><div style="height:70px;border-radius:14px;background:var(--ds)"></div></div>`}
+function toggleDic(){S.dic=!S.dic;if(S.dic){S.esp=false;S.fest=false;if(S.horas<JOR)S.horas=JOR;if(S.dia===6)S.dia=6;}draw(true)}
+function crearTipo(){
+  const t=totales(); if(t.err||t.bajo){S.errDlg=true;draw(true);return;}
+  S.fase='guardando';draw(true);setTimeout(()=>{S.fase='exito';draw(true)},1500);
+}
+
+/* ---------- 2 · aprobación del tipo ---------- */
+function appBar(t,sub){return `<div style="padding:10px 16px;background:var(--dp);text-align:center;position:relative"><span class="mi" style="position:absolute;left:12px;top:16px;font-size:20px">arrow_back_ios_new</span><div style="font-size:16px;font-weight:600">${t}</div><div style="font-size:12px;color:var(--n400)">${sub}</div></div>`}
+function decChip(id,pend,extra){
+  const open=!!S.dc[id];
+  return `<div style="width:100%"><span class="chip dec" style="cursor:pointer;border-radius:20px;padding:4px 10px" onclick="event.stopPropagation();S.dc['${id}']=!S.dc['${id}'];draw(true)"><span class="mi" style="font-size:13px">ac_unit</span>Diciembre · ${fmtH(pend)} h pendientes<span class="mi" style="font-size:16px">${open?'expand_less':'expand_more'}</span></span>
+  ${open?`<div class="dec" style="margin-top:6px;border-radius:12px;padding:10px 12px;font-size:11.5px;line-height:1.45;color:var(--n300)" onclick="event.stopPropagation()"><div style="font-weight:600;color:var(--dec);font-size:12px">Horario especial de diciembre</div>
+   <div class="mt-1">Se trabajan los 7 días, sin día de descanso.</div>
+   <div class="mt-1">Las horas por encima de ${JOR+EXT} no son extras: quedan pendientes por compensar (${fmtH(pend)} h).</div>
+   <div class="mt-1">${extra||'Tope semanal: '+JOR+' + '+EXT+' + '+MAS+' = '+(JOR+EXT+MAS)+' h.'}</div></div>`:''}</div>`;
+}
+const BDIC_OLD=`<span class="chip dec" style="border-radius:6px;padding:2px 8px">${mi('ac_unit').replace('class="mi"','class="mi" style="font-size:12px"')}Horario especial de diciembre</span>`;
+function pillEstado(e){const m={pendiente:['Pendiente','var(--w4)','pending'],aprobado:['Aprobado','var(--ok)','check_circle'],rechazado:['Rechazado','var(--d4)','cancel']}[e];return `<span class="pill" style="background:${m[2]&&''}rgba(255,255,255,.06);color:${m[1]}"><span class="mi" style="font-size:12px">${m[2]}</span>${m[0]}</span>`}
+function timelineItem(rol,ap,fecha,nombre){
+  const c=ap===true?'var(--brand)':ap===false?'var(--d4)':'var(--n500)', st=ap===true?'Aprobado':ap===false?'Rechazado':'Pendiente', ic=ap===true?'check':ap===false?'close':'schedule';
+  return `<div class="flex gap-3"><div style="width:24px;height:24px;border-radius:50%;border:1px solid ${ap===null?'var(--n600)':c};background:${ap===null?'transparent':'rgba(255,255,255,.06)'};display:flex;align-items:center;justify-content:center;color:${c};font-size:14px;flex-shrink:0"><span class="mi">${ic}</span></div>
+   <div><div style="font-size:13px;font-weight:500;color:var(--n200)">${rol} · ${nombre}</div><div style="font-size:12px;font-weight:600;color:${c}">${st}</div>${fecha?`<div style="font-size:11px;color:var(--n500)">${fecha}</div>`:''}</div></div>`;
+}
+function info(l,v,c){return `<div style="flex:1;text-align:center"><div style="font-size:11px;color:var(--n400)">${l}</div><div style="font-size:14px;font-weight:600;color:${c};margin-top:2px">${v}</div></div>`}
+function aprobar(){
+  const e=S.est, pend=e==='pendiente';
+  const js=S.rol==='JS';
+  const apJS=pend?null:(e==='aprobado'?true:false), apJA=pend?null:(e==='aprobado'?true:false);
+  const borde=e==='aprobado'?'var(--ok)':e==='rechazado'?'var(--d5)':'var(--w5)';
+  const fecha=pend?null:'30/11/2026 09:12';
+  const tl=`<div style="padding:0 16px"><div style="height:1px;background:rgba(54,65,82,.6)"></div>
+    <div class="flex items-center" style="margin:14px 0 16px"><span style="font-size:12px;font-weight:500;color:var(--n400);letter-spacing:.3px">Timeline de aprobaciones</span></div>
+    <div class="flex flex-col gap-3">${timelineItem('Jefe Superior',js||!pend?apJS:null,js?fecha:null,'Marta Salazar')}${timelineItem('Jefe de Área',!js||!pend?apJA:null,fecha,'Julián Torres')}</div></div>`;
+  const botones=pend?`<div style="height:1px;background:rgba(54,65,82,.6);margin-top:16px"></div><div style="padding:16px"><div class="flex gap-2.5"><div class="obtn" style="color:var(--d3);border-color:var(--d3)" onclick="S.dlgAp='no';draw(true)">${mi('close')}Rechazar</div><div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp)" onclick="S.dlgAp='si';draw(true)">${mi('check')}Aprobar</div></div><div class="obtn mt-2.5" style="color:var(--ok3);border-color:var(--ok3)">${mi('edit_outlined')}Modificar y aprobar</div></div>`:'<div style="height:16px"></div>';
+  const tarjeta=`<div style="margin-bottom:12px;border-radius:14px;background:var(--ds);border:1px solid rgba(54,65,82,.6);position:relative;overflow:hidden">
+   <div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:${borde};opacity:.8"></div>
+   <div class="flex items-start gap-2" style="padding:14px 16px 4px"><div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:600">Horario diciembre tienda</div><div style="font-size:12px;color:var(--n400);margin-top:4px">7 días, sin descanso</div></div>${pillEstado(e)}</div>
+   <div style="padding:8px 16px 0">${decChip('ap',6,'Extras: 12 h. Total de la semana: 60 h.')}</div>
+   <div style="padding:10px 16px 14px"><div class="flex" style="padding:10px 0;border-radius:10px;background:rgba(13,27,42,.5)">${info('Total semana','60.00h','#fff')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Extras','12.00h','var(--w3)')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Nocturno','0.00h','var(--info)')}</div></div>
+   ${tl}${botones}</div>`;
+  const vecina=`<div style="margin-bottom:12px;border-radius:14px;background:var(--ds);border:1px solid rgba(54,65,82,.6);position:relative;overflow:hidden"><div style="position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--w5);opacity:.8"></div>
+   <div class="flex items-start gap-2" style="padding:14px 16px 4px"><div style="flex:1"><div style="font-size:15px;font-weight:600">Horario tienda 54 h</div><div style="font-size:12px;color:var(--n400);margin-top:4px">6 días y 1 de descanso</div></div>${pillEstado('pendiente')}</div>
+   <div style="padding:10px 16px 14px"><div class="flex" style="padding:10px 0;border-radius:10px;background:rgba(13,27,42,.5)">${info('Total semana','54.00h','#fff')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Extras','12.00h','var(--w3)')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Nocturno','0.00h','var(--info)')}</div></div></div>`;
+  const tabs=`<div style="padding:16px 16px 0"><div class="flex" style="height:54px;padding:4px;border-radius:14px;background:rgba(13,27,42,.6);border:1px solid rgba(54,65,82,.3)"><div onclick="S.est='pendiente';draw()" style="flex:1;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;${pend?'background:var(--brand);color:var(--dp)':'color:var(--n400)'}">Aprobaciones</div><div onclick="S.est=S.est==='pendiente'?'aprobado':S.est;draw()" style="flex:1;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;${!pend?'background:var(--brand);color:var(--dp)':'color:var(--n400)'}">Consultar Tipos</div></div></div>`;
+  let cuerpo;
+  if(pend){
+    cuerpo=`<div class="flex gap-2" style="padding:14px 16px 4px"><span class="pill" style="background:var(--brand);color:var(--dp);font-weight:600">Mis pendientes · 2</span><span class="pill" style="background:rgba(54,65,82,.5);color:var(--n300)">Pendientes ${js?'Jefe de Área':'Jefe Superior'}</span></div><div style="padding:8px 16px">${tarjeta}${vecina}</div>`;
+  } else {
+    const c=e==='aprobado'?'var(--ok)':'var(--d4)', lab=e==='aprobado'?'Aprobado':'Rechazado', ic=e==='aprobado'?'check_circle_outlined':'cancel_outlined';
+    cuerpo=`<div style="padding:16px"><div style="border-radius:14px;background:var(--ds);border:1px solid ${S.exp?'var(--n600)':'rgba(54,65,82,.6)'};overflow:hidden">
+     <div style="padding:14px 16px" onclick="S.exp=!S.exp;draw(true)">
+      <div class="flex items-center gap-2"><div style="flex:1;min-width:0"><div class="flex items-center flex-wrap gap-1.5"><span style="font-size:15px;font-weight:600">Horario diciembre tienda</span></div>
+        <div class="flex items-center gap-1 mt-1" style="color:${c};font-size:12px;font-weight:500"><span class="mi" style="font-size:14px">${ic}</span>${lab}</div></div>
+        <span class="mi" style="color:var(--n500);font-size:20px">visibility_outlined</span><span class="mi" style="color:var(--n500);font-size:20px">${S.exp?'keyboard_arrow_up':'keyboard_arrow_down'}</span></div>
+      <div style="font-size:12px;color:var(--n400);margin-top:4px">7 días, sin descanso</div>
+      ${S.exp?'':''}<div class="flex flex-wrap gap-2 mt-2"><span class="chip" style="color:var(--w4);border-color:rgba(255,186,58,.3);background:rgba(255,186,58,.1)">${mi('schedule').replace('class="mi"','class="mi" style="font-size:12px"')}12h extras</span></div>${decChip('co',6,'Extras: 12 h. Total de la semana: 60 h.')}</div>
+     ${S.exp?`<div style="padding:0 16px 16px"><div style="height:1px;background:linear-gradient(90deg,transparent,var(--n600),transparent);margin-bottom:12px"></div>
+       <div style="font-size:14px;font-weight:600;color:var(--n200)">Estado de aprobación</div>
+       <p style="font-size:12px;color:var(--n400);margin:6px 0 12px">${e==='aprobado'?'Este tipo de horario ha sido completamente aprobado:':'Este tipo de horario fue rechazado y no puede ser usado:'}</p>
+       <div class="flex flex-col gap-3">${timelineItem('Jefe Superior',e==='aprobado',fecha,'Marta Salazar')}${timelineItem('Jefe de Área',e==='aprobado',fecha,'Julián Torres')}</div>
+       <div class="flex" style="margin-top:14px;padding:10px 0;border-radius:10px;background:rgba(13,27,42,.5)">${info('Total semana','60.00h','#fff')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Extras','12.00h','var(--w3)')}<div style="width:1px;height:28px;background:var(--n700)"></div>${info('Pendientes por compensar','6.00h','var(--dec)')}</div></div>`:''}
+    </div></div>`;
+  }
+  let dlg='';
+  if(S.dlgAp){const si=S.dlgAp==='si';dlg=`<div class="dim"></div><div class="dlg" style="left:24px;right:24px;top:170px;padding:20px">
+    <div class="flex items-center gap-2" style="font-size:16px;font-weight:600"><span class="mi" style="font-size:24px;color:${si?'var(--brand)':'var(--d3)'}">${si?'check_circle':'cancel'}</span>${si?'Aprobar Tipo':'Rechazar Tipo'}</div>
+    <p style="font-size:14px;color:var(--n300);margin:12px 0">¿Está seguro que desea ${si?'aprobar':'rechazar'} el tipo de horario "Horario diciembre tienda"?</p>
+    <div style="padding:12px;border-radius:8px;background:var(--dp);font-size:13px;line-height:1.7"><div style="color:var(--n300)">Horas Extras: 12.00h</div><div style="color:var(--dec)">Pendientes por compensar: 6.00h</div><div style="color:var(--n300)">Recargo Nocturno: 0.00h</div></div>
+    <div class="flex gap-3 mt-4"><div class="obtn" style="color:var(--n300);border-color:var(--n600)" onclick="S.dlgAp=null;draw(true)">Cancelar</div><div class="obtn" style="background:${si?'var(--brand)':'var(--d5)'};border-color:${si?'var(--brand)':'var(--d5)'};color:${si?'var(--dp)':'#fff'}" onclick="S.est='${si?'aprobado':'rechazado'}';S.dlgAp=null;draw()">${si?'Aprobar':'Rechazar'}</div></div></div>`;}
+  return appBar('Flujo de Aprobación','Tienda Centro Mayor')+tabs+`<div class="sc" style="flex:1">${cuerpo}</div>`+dlg;
+}
+
+/* ---------- 3 · asignación del tipo ---------- */
+const FIN_MAX=new Date(2027,0,3);
+function finSemana(d){return new Date(d.getFullYear(),d.getMonth(),d.getDate()+6)}
+function dd(d){return d.getDate()+' '+MES[d.getMonth()]}
+function validar(ini){
+  const fin=finSemana(ini), err=[];
+  if(fin<new Date(2026,11,1)||ini>new Date(2026,11,31)) err.push('Ningún día de esta semana cae en diciembre. El horario de diciembre solo se asigna a semanas con al menos un día en diciembre.');
+  return err;
+}
+function selSemana(y,m,d){const x=new Date(y,m,d);S.semIni=new Date(y,m,d-x.getDay());S.sel='';draw(true)}
+function mesNav(n){S.foco=new Date(S.foco.getFullYear(),S.foco.getMonth()+n,1);draw(true)}
+function calendario(){
+  const f=S.foco, ini=S.semIni, fin=finSemana(ini), prim=new Date(f.getFullYear(),f.getMonth(),1), start=new Date(f.getFullYear(),f.getMonth(),1-prim.getDay());
+  let h='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+i), en=d>=ini&&d<=fin, esI=+d===+ini, esF=+d===+fin, fuera=d.getMonth()!==f.getMonth();
+    const lim=+d===+FIN_MAX;
+    h+=`<div onclick="selSemana(${d.getFullYear()},${d.getMonth()},${d.getDate()})" style="height:36px;display:flex;align-items:center;justify-content:center;cursor:pointer;${en?'background:rgba(3,168,93,.18);':''}${esI?'border-radius:18px 0 0 18px;':''}${esF?'border-radius:0 18px 18px 0;':''}"><span style="width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:${esI||esF?700:400};color:${esI||esF?'var(--dp)':fuera?'var(--n600)':'#fff'};${esI||esF?'background:var(--ok)':''};${lim&&!esI&&!esF?'outline:1px dashed var(--w4)':''}">${d.getDate()}</span></div>`;
+  }
+  return h;
+}
+function asignar(){
+  const errs=validar(S.semIni), ok=errs.length===0, ini=S.semIni, fin=finSemana(ini), c=S.confirmada;
+  const sem=c||ini;
+  const tarjeta=`<div onclick="S.picker=true;S.confirmada=null;S.sel='';draw()" style="margin:16px;padding:18px;border-radius:16px;border:1px solid rgba(85,164,248,.2);background:linear-gradient(135deg,rgba(85,164,248,.1),rgba(85,164,248,.02))">
+     <div class="flex items-center gap-2"><span style="font-size:13px;font-weight:600;color:var(--info)">Semana</span></div>
+     <div style="font-size:20px;font-weight:700;letter-spacing:.5px;line-height:1.1;margin-top:6px">${c?dd(c)+' - '+dd(finSemana(c)):'Seleccionar semana'}</div>
+     <div class="flex items-center gap-2 mt-1" style="font-size:12px;color:var(--n400)">${c?'Dom - Sáb (7 días)':'Toca para elegir el período'}${c?`<span style="margin-left:auto">${c.getFullYear()}</span>`:''}</div></div>`;
+  const info3=c?`<div style="margin:0 16px;padding:12px;border-radius:12px;font-size:12px;line-height:1.45;color:var(--n300)" class="dec"><div class="flex items-center gap-1.5" style="font-weight:600;color:var(--dec)">${mi('ac_unit')}Semana permitida para el horario de diciembre</div><div class="mt-1">Al menos un día de la semana cae en diciembre.</div></div>`:'';
+  const pagina=appBar('Asignación de Malla','Tienda Centro Mayor')+`<div style="flex:1">${tarjeta}${info3}</div><div style="padding:16px;background:var(--dp);box-shadow:0 -2px 8px rgba(0,0,0,.26)"><div class="obtn" style="height:54px;background:var(--brand);border-color:var(--brand);color:var(--dp);font-size:16px;font-weight:600">${mi('check_circle_outline')}Asignar Malla</div></div>`;
+  let picker='';
+  if(S.picker&&!c){
+    picker=`<div class="dim"></div><div class="dlg" style="left:20px;right:20px;top:90px">
+     <div class="flex items-center justify-between" style="padding:20px 16px;background:rgba(3,168,93,.1)"><span class="mi" style="font-size:26px;cursor:pointer" onclick="mesNav(-1)">chevron_left</span><span style="font-size:16px;font-weight:600">${MESL[S.foco.getMonth()]} ${S.foco.getFullYear()}</span><span class="mi" style="font-size:26px;cursor:pointer" onclick="mesNav(1)">chevron_right</span></div>
+     <div style="padding:12px 12px 4px"><div style="display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;font-weight:600;color:var(--n400);margin-bottom:4px">${['D','L','M','X','J','V','S'].map(x=>`<span>${x}</span>`).join('')}</div><div style="display:grid;grid-template-columns:repeat(7,1fr)">${calendario()}</div></div>
+     <div style="margin:4px 16px 0;padding:10px 12px;border-radius:12px;background:var(--dp)"><div style="font-size:11px;color:var(--n400)">Semana seleccionada</div><div style="font-size:14px;font-weight:600;color:${ok?'var(--ok)':'#fff'}">${ini.getDate()} ${MES[ini.getMonth()]} - ${fin.getDate()} ${MES[fin.getMonth()]} ${fin.getFullYear()}</div></div>
+     ${ok?`<div class="flex gap-2" style="margin:10px 16px 0;font-size:12px;color:var(--ok3)">${mi('check_circle')}<span>Esta semana sirve para el horario de diciembre.</span></div>`:`<div style="margin:10px 16px 0;padding:10px 12px;border-radius:8px;background:rgba(255,186,58,.1);font-size:12px;line-height:1.4;color:var(--w3)">${errs.map(e=>`<div class="flex gap-2 ${errs.length>1?'mb-1':''}"><span class="mi" style="font-size:16px;color:var(--w4)">warning_amber_rounded</span><span>${e}</span></div>`).join('')}</div>
+       `}
+     <div class="flex gap-3" style="padding:16px"><div class="obtn" style="color:var(--n300);border-color:var(--n600);height:46px" onclick="S.picker=false;draw()">Cancelar</div><div class="obtn" style="height:46px;background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700;${ok?'':'opacity:.4'}" onclick="${ok?'S.confirmada=S.semIni;S.picker=false;draw()':''}">Confirmar</div></div></div>`;
+  }
+  return pagina+picker;
+}
+
+/* ---------- 4 · malla que aprueba el Jefe Inmediato ---------- */
+const EMP=[
+ {n:'Andrea Ríos',cod:'1020',cargo:'Auxiliar de ventas',tipo:'Horario diciembre tienda',dic:true,h:60,pend:6,dias:7},
+ {n:'Carlos Mejía',cod:'1034',cargo:'Cajero',tipo:'Horario diciembre tienda',dic:true,h:54,pend:0,dias:7},
+ {n:'Luisa Pérez',cod:'1041',cargo:'Auxiliar de bodega',tipo:'Horario tienda 42 h',dic:false,h:42,pend:0,dias:6}
+];
+function empCard(e,i,marcado){
+  const ini=e.n.split(' ').map(x=>x[0]).join('');
+  return `<div style="border-radius:16px;background:var(--dp);border:1px solid rgba(54,65,82,.6);margin-bottom:12px;padding:14px">
+   <div class="flex gap-3"><div style="width:56px;height:56px;border-radius:50%;border:2px solid rgba(161,255,10,.3);background:rgba(161,255,10,.12);color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;flex-shrink:0">${ini}</div>
+    <div style="flex:1;min-width:0"><div style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${e.n}</div><div style="font-size:12px;color:var(--n500);margin-top:2px">Código: ${e.cod}</div><div style="font-size:13px;color:var(--n400);margin-top:2px">${e.cargo}</div>
+     <div class="mt-2" style="display:inline-block;padding:6px 12px;border-radius:8px;background:rgba(161,255,10,.15);color:var(--brand);font-size:12px;font-weight:600;max-width:100%">${e.tipo}</div></div>
+    <div style="text-align:center"><div style="padding:6px 10px;border-radius:8px;background:rgba(161,255,10,.15);color:var(--brand);font-size:12px;font-weight:600">${e.dias} días</div><span class="mi" style="color:var(--n400);margin-top:8px;font-size:24px">expand_more</span></div></div>
+   ${e.dic?`<div class="mt-3">${decChip('m'+i,e.pend,'Extras: '+Math.min(e.h-JOR,EXT)+' h. Total de la semana: '+e.h+' h.')}</div>
+     <div class="flex items-center gap-1 mt-2" style="font-size:11px;color:var(--n400)">Total semana ${e.h} h · Extras ${Math.min(e.h-JOR,EXT)} h</div>`:''}
+   ${marcado&&e.dic?`<div class="flex items-center gap-1.5 mt-3" style="padding:8px 10px;border-radius:8px;background:rgba(3,168,93,.12);color:var(--ok3);font-size:12px;font-weight:600">${mi('bookmark_added')}Pendiente por compensatorio</div>`:''}
+  </div>`;
+}
+function malla(){
+  const f=S.f4, ok=f==='exito';
+  const lista=EMP.map((e,i)=>empCard(e,i,ok)).join('');
+  const busy=f==='carga';
+  const base=`<div class="dim" style="background:rgba(0,0,0,.55)"></div><div class="dlg" style="left:16px;right:16px;top:24px;bottom:24px;background:var(--ds);border-radius:20px;box-shadow:0 10px 20px rgba(0,0,0,.3)">
+    <div style="padding:24px;text-align:center"><div style="display:inline-flex;padding:16px;border-radius:50%;background:rgba(161,255,10,.15);color:var(--brand);font-size:40px"><span class="mi">assignment_turned_in_rounded</span></div>
+     <div style="font-size:20px;font-weight:700;margin-top:16px">Confirmación de Asignación</div>
+     <div class="inline-flex items-center gap-2 mt-2" style="padding:8px 16px;border-radius:20px;background:rgba(54,65,82,.5);font-size:14px;font-weight:600"><span class="mi" style="color:var(--brand);font-size:16px">calendar_today</span>20/12/2026 - 26/12/2026</div></div>
+    <div class="sc" style="flex:1;padding:0 16px 8px">${lista}</div>
+    <div class="flex gap-3" style="padding:16px;background:var(--dp)"><div class="obtn" style="height:54px;color:var(--n300);border-color:var(--n600);font-size:16px">Cancelar</div><div class="obtn" style="height:54px;background:var(--brand);border-color:var(--brand);color:var(--dp);font-size:16px;font-weight:700;${busy?'opacity:.7':''}" onclick="${f==='resumen'?"S.f4='confirma';draw()":''}">${busy?'<span class="spin"></span>':''}Aprobar Malla</div></div></div>`;
+  let over='';
+  if(f==='confirma') over=`<div class="dim" style="z-index:30"></div><div class="dlg" style="z-index:31;left:24px;right:24px;top:190px;padding:20px">
+     <div class="flex items-center gap-2" style="font-size:16px;font-weight:600"><span class="mi" style="font-size:24px;color:var(--dec)">bookmark_added</span>Aprobar la malla</div>
+     <p style="font-size:14px;color:var(--n300);margin:12px 0 10px">Al aprobar, estas personas quedan marcadas como <b style="color:#fff">«Pendiente por compensatorio»</b>:</p>
+     <div style="padding:10px 12px;border-radius:8px;background:var(--dp);font-size:13px;line-height:1.7"><div>Andrea Ríos · 6 h pendientes</div><div>Carlos Mejía · 0 h pendientes</div></div>
+     <p style="font-size:12px;color:var(--n400);margin:10px 0 0">Tienen el horario de diciembre. La malla baja al CRM después de aprobar.</p>
+     <div class="flex gap-3 mt-4"><div class="obtn" style="color:var(--n300);border-color:var(--n600)" onclick="S.f4='resumen';draw()">Volver</div><div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp)" onclick="S.f4='carga';draw();setTimeout(()=>{if(S.f4==='carga'&&S.pant==='malla'){S.f4='exito';draw()}},1800)">Aprobar</div></div></div>`;
+  if(f==='carga') over=`<div class="dim" style="z-index:30;background:rgba(0,0,0,.6)"></div><div class="dlg" style="z-index:31;left:60px;right:60px;top:300px;padding:24px;text-align:center;align-items:center"><span class="spin" style="width:36px;height:36px;border-width:3px;color:var(--brand)"></span><div style="font-size:14px;font-weight:600;margin-top:14px">Aprobando la malla…</div><div style="font-size:12px;color:var(--n400);margin-top:4px">Se está enviando al CRM</div></div>`;
+  if(f==='exito') over=`<div class="dim" style="z-index:30;background:rgba(0,0,0,.26)"></div><div class="dlg" style="z-index:31;left:30px;right:30px;top:230px;padding:24px;text-align:center;align-items:center">
+     <div class="pop" style="width:84px;height:84px;border-radius:50%;background:rgba(3,168,93,.15);display:flex;align-items:center;justify-content:center;color:var(--ok);font-size:52px"><span class="mi">check_circle</span></div>
+     <div style="font-size:16px;font-weight:700;margin-top:14px">Malla aprobada</div>
+     <p style="font-size:13px;color:var(--n300);margin:8px 0 14px">La malla bajó al CRM. Andrea Ríos y Carlos Mejía quedaron marcados como «Pendiente por compensatorio».</p>
+     <div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp)" onclick="S.f4='resumen';draw()">Entendido</div></div>`;
+  if(f==='falla') over=`<div class="toast" style="background:var(--d5)">${mi('error_outline').replace('class="mi"','class="mi" style="font-size:28px"')}<div style="flex:1"><div style="font-weight:700;font-size:14px">No se pudo aprobar la malla</div><div style="font-size:13px;margin-top:2px">No hubo respuesta del CRM. Nadie quedó marcado como pendiente por compensatorio. Intenta de nuevo.</div></div><span class="mi" style="font-size:20px">close</span></div>`;
+  return fondoMenu('Asignación de Malla')+base+over;
+}
+
+/* ---------- pintar ---------- */
+function draw(keep){
+  const ph=$('#ph'), sc=ph.querySelector('.sc'), st=sc?sc.scrollTop:0;
+  const f={crear,aprobar,asignar,malla}[S.pant];
+  ph.innerHTML=f();
+  if(keep){const n=ph.querySelector('.sc');if(n)n.scrollTop=st;}
+  panel();
+}
+S.sel='ok2';
+irEstado('dic60');draw();
+</script>
+</body></html>
