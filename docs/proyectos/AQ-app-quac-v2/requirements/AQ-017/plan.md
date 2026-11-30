@@ -151,6 +151,14 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
 
 **Ajuste de la arquitecta (2026-11-27, sobre T2/T3):** en el detalle, la explicación «El sistema elige el documento…» y la tarjeta «Te llega por correo» se reemplazan por un solo mensaje: «Según tu situación con el comercio, te enviamos el documento que corresponde a tu correo registrado, en máximo 48 horas.». El mensaje y el botón (y el aviso del 400, si lo hay) van en un pie fijo al final de la pantalla, fuera de la lista que se desplaza. Mockup alineado. Test: `detalle_comercio_screen_test.dart` comprueba el texto único y que mensaje y botón no están dentro del `Scrollable` y quedan al borde inferior; 110 tests de certificados en verde, `analyze` limpio.
 
+**Ajuste de la arquitecta (2026-11-30, sobre T2/T3 y adelanto parcial de T4):**
+- La lista de comercios va sin el título «TUS COMERCIOS».
+- En la confirmación de la solicitud de POR CUOTAS va el bloque «¿Necesitas el paz y salvo?» de la presentación (`ecommerce-workspace/docs/mockups/AQ-017-presentacion.html`, vista «enviada»). Va dentro de la tarjeta, antes de «Entendido».
+- El enlace «Solicitar paz y salvo» abre la ruta nueva `/mas/certificados/:empresa/paz-y-salvo` (`PazYSalvoPorCuotasScreen`). Por ahora la vista tiene solo el encabezado; el contenido lo define la arquitecta.
+- Por decisión de la arquitecta, el bloque sale según el **nombre** del comercio (`esPorCuotas`), en toda confirmación de POR CUOTAS. Esto se aparta del contrato de T4, que pide el dato de backend de spec §8 punto 7. T4 sigue abierta para condicionar el bloque a ese dato.
+- Mockup alineado (pestaña `s-cupo`).
+- Tests: el bloque sale solo en POR CUOTAS y antes de «Entendido»; navegación de ida y vuelta; la ruta. En verde: 207 tests de certificados y mas, 222 de core. `analyze` limpio.
+
 ---
 
 ## Tasks OPS

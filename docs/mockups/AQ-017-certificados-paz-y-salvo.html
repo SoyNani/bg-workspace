@@ -181,7 +181,7 @@ const GRUPOS = [
   ['Entrada', [['mas','Menú Más']]],
   ['Lista de comercios', [['l-carga','Cargando'],['l-dos','Dos comercios'],['l-uno','Un comercio'],['l-vacio','Sin historial'],['l-error','Sin conexión']]],
   ['Detalle del comercio', [['d-carga','Cargando'],['d-saldo','Con saldo'],['d-sinsaldo','Sin saldo'],['d-transferida','Obligación transferida'],['d-error','Error']]],
-  ['Solicitar certificado', [['s-enviando','Enviando'],['s-ok','Solicitud recibida'],['s-encurso','Ya hay una en curso'],['s-cupo','Cupo activo sin saldo'],['s-falla','Falla del servicio']]],
+  ['Solicitar certificado', [['s-enviando','Enviando'],['s-ok','Solicitud recibida'],['s-encurso','Ya hay una en curso'],['s-cupo','POR CUOTAS: paz y salvo'],['s-falla','Falla del servicio']]],
 ];
 const NOTAS = {
   'mas': ['Tab Más','Opción del menú «Certificados y paz y salvo»','La opción nueva va en la sección TU CRÉDITO. Al tocarla se abre la lista de comercios. La etiqueta y el orden del menú los define el administrador del menú.','Los ítems del menú llegan del servicio del menú de la app.','Tab Más: sección del menú y fila del menú, tal como se ven hoy.'],
@@ -198,7 +198,7 @@ const NOTAS = {
   's-enviando': ['Solicitar certificado','Enviando','El botón queda gris con un círculo de carga para evitar un doble toque, y no se puede salir de la pantalla.','Se llama al servicio que crea la solicitud.','Botón «Enviando solicitud» del certificado actual.'],
   's-ok': ['Solicitar certificado','Solicitud recibida','Reemplaza el contenido de la pantalla. Muestra el plazo de 48 horas y el correo enmascarado.','Si el servicio trae un mensaje, se muestra ese; si no, el texto literal del PDF: «Recibirá el documento en su correo dentro del tiempo las siguientes 48 horas». El correo enmascarado llega en la respuesta de solicitar.','Tarjeta de resultado (tono «ok»), como en el certificado actual.'],
   's-encurso': ['Solicitar certificado','Ya hay una solicitud en curso','El servicio dice que ya hay una solicitud. Se muestra solo el texto que devuelve el servicio, sin título ni plazo puestos por la app, y el botón sigue activo por si quiere intentarlo de nuevo más tarde.','El mensaje del aviso es el que devuelve el servicio; el plazo lo pone la app.','Aviso nuevo con los colores del tono «en curso» de la tarjeta de resultado.'],
-  's-cupo': ['Solicitar certificado','Cupo activo y sin saldo en POR CUOTAS','La solicitud se recibe (el sistema envía el estado de cuenta) y, debajo, un aviso: para cancelar el cupo y recibir el paz y salvo debe comunicarse con servicio al cliente de POR CUOTAS.','Qué dato del servicio indica este caso para mostrar el aviso: por confirmar con backend.','Tarjeta de resultado (tono «ok») + aviso nuevo con los colores del tono «en curso».'],
+  's-cupo': ['Solicitar certificado','Solicitud recibida en POR CUOTAS','La solicitud se recibe y, dentro de la tarjeta, antes de «Entendido», va el bloque «¿Necesitas el paz y salvo?» con el enlace «Solicitar paz y salvo», que abre la vista del paz y salvo de POR CUOTAS (contenido por definir).','Hoy la app lo muestra en toda confirmación de POR CUOTAS (por el nombre del comercio); el dato de cupo activo sigue por confirmar con backend (spec §8 punto 7).','Tarjeta de resultado (tono «ok») + bloque lavanda de la presentación AQ-017.'],
   's-falla': ['Solicitar certificado','Falla del servicio','No se pudo crear la solicitud. «Reintentar» la envía de nuevo. Se muestra la línea de atención del comercio.','El servicio no respondió o no hay conexión. La línea de atención se elige por el nombre del comercio (BAGUER, POR CUOTAS, TUAVAL) con los datos de las plantillas del PDF.','Tarjeta de resultado (tono «error»), igual al certificado actual.'],
 };
 
@@ -346,6 +346,14 @@ function botonSolicitar(enviando){
     ? `<button disabled class="btn-quac bg-quac/40 text-white flex items-center justify-center gap-2"><span class="spin w-4 h-4 rounded-full border-2 border-white/40 border-t-white inline-block"></span><span style="font-size:14px;letter-spacing:0">Enviando solicitud</span></button>`
     : `<button onclick="solicitar()" class="btn-quac bg-quac text-white">Solicitar certificado</button>`;
 }
+/* Bloque «¿Necesitas el paz y salvo?» de POR CUOTAS (presentación AQ-017, vista «enviada»), antes de «Entendido» */
+const bloquePazYSalvo = () => `<div class="mb-6 rounded-2xl bg-lavender/70 p-4 text-left flex gap-3">
+  <span class="w-9 h-9 rounded-full bg-white text-quac flex items-center justify-center shrink-0">${svg('paz',18,2)}</span>
+  <div class="min-w-0">
+    <p class="font-display font-bold text-[14px] leading-tight text-quacdark">¿Necesitas el paz y salvo?</p>
+    <p class="mt-1 text-[12.5px] text-txt leading-snug">Como tu cupo sigue activo, primero debemos cancelarlo.</p>
+    <button onclick="toast('Vista del paz y salvo de POR CUOTAS: contenido por definir')" class="mt-2 inline-flex items-center gap-1 text-[13px] font-bold text-quac underline underline-offset-2">Solicitar paz y salvo${svg('chevron',14,2.5)}</button>
+  </div></div>`;
 let DET = 'sinSaldo';
 function pintarDetalle(estado){
   const d = DETALLE[DET], sac = SAC[d.nombreEmpresa];
@@ -360,9 +368,7 @@ function pintarDetalle(estado){
     cuerpo = tarjeta({ tono:'ok', titulo:'Solicitud recibida',
       mensaje: `${r.mensaje || TEXTO_PDF_48H}<br><b class="font-extrabold">${r.emailEnmascarado}</b>`,
       nota:'Si no lo ves en tu bandeja de entrada, revisa spam o promociones.',
-      acciones:[btnPrincipal('Entendido',"ir('l-dos')")] });
-    if (estado==='s-cupo') cuerpo += `<div class="mt-3">${aviso('Tu cupo sigue activo',
-      `Para cancelar tu cupo y recibir el paz y salvo de POR CUOTAS, comunícate con servicio al cliente: <b class="font-extrabold">${SAC['POR CUOTAS'].tel}</b> o <b class="font-extrabold">${SAC['POR CUOTAS'].correo}</b>.`,'telefono')}</div>`;
+      acciones:[estado==='s-cupo' ? bloquePazYSalvo() : '', btnPrincipal('Entendido',"ir('l-dos')")] });
   }
   else if (estado==='s-falla') cuerpo = tarjeta({ tono:'error', titulo:'No pudimos enviar tu solicitud',
       mensaje:'Tuvimos un problema al comunicarnos con el servicio. Inténtalo de nuevo en unos minutos.',
