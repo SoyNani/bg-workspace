@@ -53,7 +53,9 @@
 - No se importan helpers de otros módulos (`taskmania`, `cedi`): la normalización vive en PVP.
 **Costura de prueba:** tests unitarios puros sobre la función de grupo y la coincidencia.
 **Verificación:** `flutter test test/presentation/producto/pvp/` en verde. Casos mínimos: «Pendiente de aprobación» → Pendiente de aprobación; «Aprobada completa» → Aprobada completa; «Aprobada» → Aprobada; «Devuelta» → Rechazada o devuelta; «En gestión» → En gestión o borrador; «Anulada» y nulo → sin grupo; para cada grupo, `tonoEstado` devuelve el mismo tono que en `origin/dev`. «NIKE» coincide con «Tenis Nike Court Vision hombre»; «pacifico» con «Importadora Pacífico S.A.S.»; «fe-184» con «FE-18452».
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `fb799215`; `flutter test test/presentation/producto/pvp/` 28/28 en verde (re-ejecutado por la sesión); `flutter analyze` sin avisos en los archivos tocados; revisión en dos ejes sin P0/P1.
+  - Decisiones: `grupoEstado` compara con `toLowerCase` sin quitar tildes, igual que `origin/dev`; `PvpGrupoEstado.sinGrupo` lleva la etiqueta «Sin grupo», que no se muestra; T3 la excluye del sheet.
+  - P2 anotados: el mapa de tildes ya está duplicado en 5 módulos sin utilidad compartida (costumbre del repo); `pendienteAprobacion(String?)` y el grupo homónimo no son equivalentes («Aprobación de costo»); el test de etiquetas usa `take(6)`; sin NFD ni `ã õ ç`.
 
 ### Task 2: Buscar recepciones
 **Repo:** `flutter/MobileBaguer`
@@ -72,7 +74,9 @@
 **Contrato:** reglas de T1 (coincidencia). Mockup aprobado, pestañas 1, 4, 5, 6, 7 y 8. Sin llamadas nuevas al ERP.
 **Costura de prueba:** `bloc_test` sobre `PvpBloc` con el repositorio simulado (patrón `test/presentation/producto/en_espera/en_espera_bloc_test.dart`); widget test de `PvpPage` con un bloc simulado (patrón `test/presentation/cartera/pbx_view_test.dart`).
 **Verificación:** bloc test: escribir «nike» deja 2 de 8; `PvpBandejaRefrescada` y `PvpRolCambiado` dejan el texto vacío; `PvpAccionSolicitada` exitosa lo conserva. Widget test: con texto aparece «N de M» y, sin coincidencias, «Limpiar búsqueda y filtro» devuelve la lista; con la bandeja vacía no se pinta la fila. `flutter test` completo en verde y la pantalla vista en un teléfono.
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `8cbf60e9`; `flutter test test/presentation/producto/pvp` 51/51 (re-ejecutado por la sesión); suite completa 377 verde + 1 rojo que ya fallaba en la base (`test/architecture/estilos_test.dart`: los archivos de `pvp/` no están en `linea_base.dart`; la sesión comprobó que los conteos de `TextStyle(` no subieron: card 5→5, feedback 3→3, página y fila 0); revisión en dos ejes sin P0/P1. **Pendiente R6:** pantalla en teléfono (teclado, foco, pull-to-refresh, resaltado); solo hay widget tests a 390×844.
+  - Decisiones: `CustomScrollView` con `SliverPersistentHeader` fijo de 64 px; `_PvpView` pasó a `PvpView` pública para probarla; el texto se reinicia al inicio de `PvpBandejaRefrescada`, aunque el refresco falle; los espacios solos no cuentan como búsqueda; el resaltado marca la primera coincidencia.
+  - P2 anotados: marcar `PvpView` con `@visibleForTesting`; no hay test del refresco fallido; el rango del resaltado vive en la tarjeta y no en `pvp_busqueda.dart`; los fixtures están duplicados entre los dos tests; la altura fija del header (T3 la revisa con el chip); el filtrado normaliza en cada `build`.
 
 ### Task 3: Filtrar por estado
 **Repo:** `flutter/MobileBaguer`
@@ -87,7 +91,10 @@
 **Contrato:** grupo de T1; una recepción sin grupo solo aparece con «Todos» (D12); las cantidades no cambian con el texto. Mockup aprobado, pestañas 2, 3, 4 y 5.
 **Costura de prueba:** la misma de T2: `bloc_test` de `PvpBloc` y widget test de `PvpPage`.
 **Verificación:** bloc test: elegir Aprobada deja 2 de 8; Aprobada + «nike» deja solo las aprobadas con «nike»; conteos con 0 en «En gestión o borrador»; un estado «Anulada» solo con Todos; refrescar y cambiar de rol limpian, la acción no. Widget test: el sheet muestra los 7 renglones con cantidades, al tocar uno se cierra, el icono marcado y el chip visibles; la «✕» del chip quita el filtro. `flutter test` completo en verde y los criterios 1 a 11 de spec §3 recorridos en un teléfono.
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `fe215cb7`; `flutter test test/presentation/producto/pvp` 88/88 y suite completa 414 verde + 1 rojo, que ya fallaba en la base (`estilos_test`; ninguno de los archivos de este REQ está en la lista; los archivos nuevos tienen 0 `TextStyle(`), todo re-ejecutado por la sesión; revisión en dos ejes con 2 P1 aceptados y corregidos con test: altura de la cabecera con el escalado de texto acotado a 1,3 (test a 1,5x sin overflow) y todo el chip «Mostrando» como zona táctil. **Pendiente R6:** criterios 1 a 11 en un teléfono.
+  - Decisiones: el sheet es `isScrollControlled` porque los 7 renglones no cabían en 9/16 de 844 px; el escalado de texto de la fila se acota a 1,3; `PvpView` sigue pública porque `PvpPage` la usa (sin `@visibleForTesting`).
+  - P2 anotados: el bloc importa `widgets/pvp_ui.dart` por `PvpGrupoEstado` (podría vivir en `utils/`); la decoración de «seleccionado» está repetida entre el sheet, el chip y el botón; el sheet recibe una foto del estado al abrirse.
+  - Fuera del plan, ya estaba en la base: `PvpFacturaCard` se desborda 33 px a 390 px de ancho con el rol gerencia y «Pendiente de aprobación», porque el badge no limita su ancho. Los tests usan «En espera» para ese grupo. Candidato a `/fix`.
 
 ---
 
