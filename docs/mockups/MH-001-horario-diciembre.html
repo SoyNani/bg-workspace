@@ -57,7 +57,7 @@ const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','S
 const JOR=42, EXT=12, MAS=8;               // parámetros del ejemplo: jornada 42, extras 12
 const fmtH=h=>(Math.round(h*10)/10).toString().replace('.',',');
 const S={
-  dc:{}, pant:'crear', temp:true,
+  dc:{}, pant:'crear', temp:true, dis:'nuevo',
   /* 1 crear */ dic:false, esp:false, fest:false, horas:42, fase:'form', dia:0, errDlg:false,
   /* 2 aprobación */ rol:'JS', est:'pendiente', dlgAp:null, exp:true,
   /* 3 asignación */ semIni:new Date(2026,11,27), picker:true, foco:new Date(2026,11,1), confirmada:null,
@@ -76,7 +76,7 @@ function panel(){
   $('#swPantalla').innerHTML=PANT.map(([k,t])=>`<button class="sw ${S.pant===k?'on':''}" onclick="S.pant='${k}';irEstado(null);draw()">${t}</button>`).join('');
   $('#swEstado').innerHTML=ESTADOS[S.pant].map(([k,t])=>`<button class="sw ${estadoActual()===k?'on':''}" onclick="irEstado('${k}');draw()">${t}</button>`).join('');
   let ex='';
-  if(S.pant==='crear') ex=`<p class="text-xs text-slate-400 mb-1 font-semibold">Horas de la semana: <b id="hv">${fmtH(S.horas)}</b> h</p><input type="range" min="30" max="70" step="1" value="${S.horas}" oninput="S.horas=+this.value;$('#hv').textContent=fmtH(S.horas);draw(true)"><p class="text-[11px] text-slate-500 mt-1">Parámetros del ejemplo: jornada ${JOR} h, extras ${EXT} h.</p>`;
+  if(S.pant==='crear') ex=`<p class="text-xs text-slate-400 mb-1 font-semibold">Diseño del modal</p><div class="flex gap-2 mb-3">${[['nuevo','Nuevo'],['actual','Actual']].map(([k,x])=>`<button class="sw ${S.dis===k?'on':''}" onclick="S.dis='${k}';draw()">${x}</button>`).join('')}</div><p class="text-xs text-slate-400 mb-1 font-semibold">Horas de la semana: <b id="hv">${fmtH(S.horas)}</b> h</p><input type="range" min="30" max="70" step="1" value="${S.horas}" oninput="S.horas=+this.value;$('#hv').textContent=fmtH(S.horas);draw(true)"><p class="text-[11px] text-slate-500 mt-1">Parámetros del ejemplo: jornada ${JOR} h, extras ${EXT} h.</p>`;
   if(S.pant==='aprobar') ex=`<p class="text-xs text-slate-400 mb-1 font-semibold">Quién aprueba</p><div class="flex gap-2"><button class="sw ${S.rol==='JS'?'on':''}" onclick="S.rol='JS';draw()">Jefe Superior</button><button class="sw ${S.rol==='JA'?'on':''}" onclick="S.rol='JA';draw()">Jefe de Área</button></div>`;
   $('#extra').innerHTML=ex;
   $('#notas').innerHTML=NOTAS[S.pant];
@@ -208,7 +208,67 @@ function crear(){
      <div style="font-size:16px;font-weight:700;margin-top:14px">Tipo de horario creado</div>
      <p style="font-size:13px;color:var(--n300);margin:8px 0 16px">«Horario diciembre tienda» quedó pendiente de aprobación del Jefe Superior y del Jefe de Área.</p>
      <div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp)" onclick="S.fase='form';draw()">Entendido</div></div>`;
-  return fondoMenu('Tipos de horario')+dialog+over;
+  return fondoMenu('Tipos de horario')+(S.dis==='nuevo'?dialogNuevo(t,busy):dialog)+over;
+}
+/* ---------- 1b · rediseño del modal «Tipo de horario» ---------- */
+const DCORTO=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+function hhmm(h){const H=Math.floor(h),M=Math.round((h-H)*60),ap=H>=12?'PM':'AM',h12=((H+11)%12)+1;return `${h12}:${String(M).padStart(2,'0')} ${ap}`}
+function semanaN(){const dic=S.dic,lab=dic?7:6,por=Math.round(S.horas/lab*4)/4;return DCORTO.map((d,i)=>({d,i,desc:!dic&&i===6,h:por,ent:7,sal:7+por+1}))}
+function seccion(titulo,cuerpo,der){return `<div style="margin-bottom:22px"><div class="flex items-center" style="margin-bottom:10px"><span style="font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--n400)">${titulo}</span><span class="ml-auto">${der||''}</span></div>${cuerpo}</div>`}
+function campoN(label,valor,vacio){return `<div style="border-radius:12px;background:rgba(18,25,38,.6);padding:10px 14px"><div style="font-size:10px;color:var(--n400)">${label}</div><div style="font-size:14px;margin-top:2px;${vacio?'color:var(--n600)':''}">${valor}</div></div>`}
+function tileN(label,sub,icon,on,click,off){return `<div ${off?'':`onclick="${click}"`} style="flex:1;cursor:${off?'default':'pointer'};border-radius:14px;padding:12px;background:${on?'rgba(161,255,10,.08)':'rgba(18,25,38,.6)'};border:1px solid ${on?'rgba(161,255,10,.4)':'transparent'};${off?'opacity:.35':''}">
+  <div class="flex items-center"><span class="mi" style="font-size:20px;color:${on?'var(--brand)':'var(--n400)'}">${icon}</span><span class="mini ${on?'on':''} ml-auto"><i></i></span></div>
+  <div style="font-size:13px;font-weight:600;margin-top:10px">${label}</div><div style="font-size:10.5px;color:var(--n400);margin-top:1px">${sub}</div></div>`}
+function diaFila(x){
+  const abierto=S.dia===x.i;
+  const cab=`<div onclick="S.dia=${abierto?-1:x.i};draw(true)" class="flex items-center" style="cursor:pointer;padding:11px 14px;gap:12px">
+    <span style="width:34px;font-size:13px;font-weight:600;color:${abierto?'var(--brand)':'#fff'}">${x.d}</span>
+    ${x.desc?`<span style="font-size:12px;color:var(--n400)">Descanso</span>`:`<span style="font-size:12px;color:var(--n300)">${hhmm(x.ent)} – ${hhmm(x.sal)}</span>`}
+    <span class="ml-auto" style="font-size:12px;font-weight:600;color:${x.desc?'var(--n600)':'var(--n300)'}">${x.desc?'—':fmtH(x.h)+' h'}</span>
+    <span class="mi" style="font-size:18px;color:var(--n500)">${abierto?'expand_less':'expand_more'}</span></div>`;
+  const cuerpo=abierto?`<div style="padding:4px 14px 14px;border-top:1px solid rgba(54,65,82,.6)">
+    ${x.desc?`<div style="font-size:12px;color:var(--n400);padding:10px 0">Este día no se trabaja.</div>`:`<div class="grid grid-cols-2 gap-2" style="margin-top:10px">${campoN('Entrada',hhmm(x.ent))}${campoN('Salida',hhmm(x.sal))}${campoN('Almuerzo desde','12:00 PM')}${campoN('Almuerzo hasta','1:00 PM')}</div>`}
+    <div class="flex items-center" style="margin-top:12px;gap:10px"><span class="mini ${x.desc?'on':''} ${S.dic?'off':''}"><i></i></span><span style="font-size:12px;color:${S.dic?'var(--n500)':'var(--n300)'}">${S.dic?'Sin descanso en el horario de diciembre':'Día de descanso'}</span></div></div>`:'';
+  return `<div style="border-radius:14px;background:${abierto?'rgba(18,25,38,.9)':'rgba(18,25,38,.6)'};border:1px solid ${abierto?'rgba(161,255,10,.25)':'transparent'};margin-bottom:6px">${cab}${cuerpo}</div>`;
+}
+function resumenN(t){
+  const col=t.err||t.bajo?'var(--d4)':t.h>t.min?'var(--w4)':'var(--brand)';
+  const pj=v=>Math.min(v/Math.max(t.h,t.max)*100,100);
+  const jor=Math.min(t.h,JOR), seg=(w,c)=>`<div style="width:${w}%;background:${c};height:100%"></div>`;
+  const ley=(c,txt)=>`<span class="flex items-center gap-1"><i style="width:8px;height:8px;border-radius:2px;background:${c}"></i>${txt}</span>`;
+  return `<div style="border-radius:16px;background:rgba(18,25,38,.6);padding:12px 14px">
+   <div class="flex items-end"><span style="font-size:22px;font-weight:700;line-height:1;color:${col}">${fmtH(t.h)} h</span><span style="font-size:12px;color:var(--n400);margin:0 0 3px 8px">permitido de ${t.min} a ${t.max} h</span></div>
+   <div class="flex" style="height:6px;border-radius:3px;overflow:hidden;background:var(--n700);margin-top:10px">${seg(pj(jor),'var(--brand)')}${seg(pj(t.extras),'var(--w4)')}${t.dic?seg(pj(t.pend),'var(--dec)'):''}${t.err?seg(pj(t.h-t.max),'var(--d4)'):''}</div>
+   <div class="flex flex-wrap" style="gap:4px 14px;margin-top:8px;font-size:11px;color:var(--n400)">${ley('var(--brand)','Jornada '+fmtH(jor)+' h')}${ley('var(--w4)','Extras '+fmtH(t.extras)+' h')}${t.dic?ley('var(--dec)','Pendientes '+fmtH(t.pend)+' h'):''}</div>
+   ${t.bajo?`<div class="flex gap-2" style="margin-top:8px;color:var(--d3);font-size:12px">${mi('error_outline')}<span>Faltan ${fmtH(t.min-t.h)} h para la jornada de ${t.min} h.</span></div>`:''}
+   ${t.err?`<div class="flex gap-2" style="margin-top:8px;color:var(--d3);font-size:12px">${mi('error_outline')}<span>Sobran ${fmtH(t.h-t.max)} h: el máximo es ${t.max} h.</span></div>`:''}
+   ${t.dic?`<div style="margin-top:8px">${decChip('crN',t.pend,'Tope semanal: '+JOR+' + '+EXT+' + '+MAS+' = '+(JOR+EXT+MAS)+' h. Va a aprobación del Jefe Superior y del Jefe de Área.')}</div>`:''}
+  </div>`;
+}
+function dialogNuevo(t,busy){
+  const dic=S.dic, sem=semanaN();
+  const tipo=`<div class="flex gap-2">${tileN('Especial','Con motivo y vigencia','star_outline',S.esp,"S.esp=!S.esp;draw(true)",dic)}${tileN('Festivos','Hasta 2 descansos','event',S.fest,"S.fest=!S.fest;draw(true)",dic)}</div>
+   ${S.esp?`<div class="grid gap-2" style="margin-top:8px">${campoN('Motivo *','Ej: temporada alta, evento especial',true)}${campoN('Vigencia hasta *','Seleccionar fecha',true)}</div>`:''}
+   ${S.temp?`<div onclick="toggleDic()" class="flex items-center" style="cursor:pointer;gap:12px;margin-top:8px;border-radius:14px;padding:12px;background:${dic?'rgba(var(--dec-rgb),.1)':'rgba(18,25,38,.6)'};border:1px solid ${dic?'rgba(var(--dec-rgb),.45)':'transparent'}">
+     <span class="mi" style="font-size:20px;color:${dic?'var(--dec)':'var(--n400)'}">ac_unit</span>
+     <div style="flex:1"><div style="font-size:13px;font-weight:600;color:${dic?'var(--dec)':'#fff'}">Horario de diciembre</div><div style="font-size:10.5px;color:var(--n400)">7 días sin descanso · tope +${MAS} h</div></div>
+     <span class="mini ${dic?'on':''}" style="${dic?'background:rgba(var(--dec-rgb),.4)':''}"><i style="${dic?'background:var(--dec)':''}"></i></span></div>`:''}`;
+  const copiar=`<span style="font-size:11.5px;font-weight:600;color:var(--info);cursor:pointer" class="flex items-center gap-1"><span class="mi" style="font-size:14px">content_copy</span>Copiar lunes a todos</span>`;
+  return `<div class="dim"></div><div class="dlg" style="left:0;right:0;top:28px;bottom:0;border-radius:24px 24px 0 0;background:var(--ds)">
+   <div style="padding:10px 0 0;display:flex;justify-content:center"><i style="width:40px;height:4px;border-radius:2px;background:var(--n600)"></i></div>
+   <div class="flex items-center" style="padding:12px 20px 16px;gap:12px">
+     <div style="flex:1"><div style="font-size:18px;font-weight:600">Nuevo tipo de horario</div><div style="font-size:12px;color:var(--n400);margin-top:2px">Jornada ${JOR} h · extras hasta ${EXT} h</div></div>
+     <span class="mi" style="font-size:22px;color:var(--n400);padding:6px;border-radius:50%;background:rgba(18,25,38,.6)">close</span></div>
+   <div style="padding:0 20px 12px;border-bottom:1px solid rgba(54,65,82,.5)">${resumenN(t)}</div>
+   <div class="sc" style="flex:1;padding:16px 20px 8px;${busy?'opacity:.5;pointer-events:none':''}">
+     ${seccion('Información',`<div class="grid gap-2">${campoN('Nombre',dic?'Horario diciembre tienda':'Horario tienda 42 h')}${campoN('Descripción (opcional)',dic?'7 días, sin descanso':'Descripción breve',!dic)}</div>`)}
+     ${seccion('Tipo',tipo)}
+     ${seccion('Semana',sem.map(diaFila).join(''),copiar)}
+   </div>
+   <div class="flex gap-3" style="padding:14px 20px 18px;border-top:1px solid rgba(54,65,82,.5)">
+     <div class="obtn" style="flex:0 0 36%;color:var(--n300);border-color:var(--n600);height:48px">Cancelar</div>
+     <div class="obtn" style="background:var(--brand);border-color:var(--brand);color:var(--dp);font-weight:700;height:48px;${t.err||t.bajo?'opacity:.45':''}" onclick="${busy?'':'crearTipo()'}">${busy?'<span class="spin"></span>Creando…':'Crear tipo · '+fmtH(t.h)+' h'}</div>
+   </div></div>`;
 }
 function fondoMenu(titulo){return `<div style="padding:14px 16px;background:var(--dp);font-size:16px;font-weight:600;text-align:center">${titulo}</div><div style="flex:1;padding:16px"><div style="height:70px;border-radius:14px;background:var(--ds);margin-bottom:12px"></div><div style="height:70px;border-radius:14px;background:var(--ds)"></div></div>`}
 /* Especial y Festivos en una fila; Diciembre en tarjeta propia, solo del 1 de nov al 3 de ene (D23) */

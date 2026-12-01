@@ -71,6 +71,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42 y HorasExtraSemana 12.
 | D22 | El aviso de semana inválida va en la lista de tipos (tipos de diciembre deshabilitados con nota), no en el selector de semanas, que queda como hoy. Revisa la parte del selector de D19 y la pestaña 3 del mockup. | El selector no recibe el tipo; la lista de tipos sí conoce la semana. |
 | D23 | Especial y Festivos en una fila; Horario de diciembre en tarjeta propia debajo. Revisa la forma de D12 y la pestaña 1 del mockup. | Tres switches en columna ocupan demasiado. |
 | D24 | La tarjeta de diciembre solo aparece del 1 de noviembre al 3 de enero. Los tipos ya creados siguen como hoy. Revisa la parte de D8 de «cualquier fecha». | En enero el tipo queda desactivado. |
+| D25 | Rediseño del modal de creación: resumen de horas fijo arriba; Información, Tipo y Semana (días en lista desplegable) con scroll. Revisa la pestaña 1 de D21. | La información estaba muy junta y el total debe verse mientras se configura. |
 
 ## 6. Contratos
 
