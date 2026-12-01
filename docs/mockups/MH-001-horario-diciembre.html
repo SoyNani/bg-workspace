@@ -211,6 +211,7 @@ function crear(){
   return fondoMenu('Tipos de horario')+(S.dis==='nuevo'?dialogNuevo(t,busy):dialog)+over;
 }
 /* ---------- 1b · rediseño del modal «Tipo de horario» ---------- */
+const DLARGO=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
 const DCORTO=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
 function hhmm(h){const H=Math.floor(h),M=Math.round((h-H)*60),ap=H>=12?'PM':'AM',h12=((H+11)%12)+1;return `${h12}:${String(M).padStart(2,'0')} ${ap}`}
 function semanaN(){const dic=S.dic,lab=dic?7:6,por=Math.round(S.horas/lab*4)/4;return DCORTO.map((d,i)=>({d,i,desc:!dic&&i===6,h:por,ent:7,sal:7+por+1}))}
@@ -228,7 +229,8 @@ function diaFila(x){
     <span class="mi" style="font-size:18px;color:var(--n500)">${abierto?'expand_less':'expand_more'}</span></div>`;
   const cuerpo=abierto?`<div style="padding:4px 14px 14px;border-top:1px solid rgba(54,65,82,.6)">
     ${x.desc?`<div style="font-size:12px;color:var(--n400);padding:10px 0">Este día no se trabaja.</div>`:`<div class="grid grid-cols-2 gap-2" style="margin-top:10px">${campoN('Entrada',hhmm(x.ent))}${campoN('Salida',hhmm(x.sal))}${campoN('Almuerzo desde','12:00 PM')}${campoN('Almuerzo hasta','1:00 PM')}</div>`}
-    <div class="flex items-center" style="margin-top:12px;gap:10px"><span class="mini ${x.desc?'on':''} ${S.dic?'off':''}"><i></i></span><span style="font-size:12px;color:${S.dic?'var(--n500)':'var(--n300)'}">${S.dic?'Sin descanso en el horario de diciembre':'Día de descanso'}</span></div></div>`:'';
+    <div class="flex items-center" style="margin-top:12px;gap:10px"><span class="mini ${x.desc?'on':''} ${S.dic?'off':''}"><i></i></span><span style="font-size:12px;color:${S.dic?'var(--n500)':'var(--n300)'}">${S.dic?'Sin descanso en el horario de diciembre':'Día de descanso'}</span></div>
+    ${x.desc?'':`<div class="flex items-center justify-center gap-1" style="margin-top:12px;height:38px;border-radius:10px;border:1px solid rgba(85,164,248,.5);color:var(--info);font-size:12px;font-weight:600;cursor:pointer"><span class="mi" style="font-size:15px">content_copy</span>Copiar el ${DLARGO[x.i]} a los demás días</div>`}</div>`:'';
   return `<div style="border-radius:14px;background:${abierto?'rgba(18,25,38,.9)':'rgba(18,25,38,.6)'};border:1px solid ${abierto?'rgba(161,255,10,.25)':'transparent'};margin-bottom:6px">${cab}${cuerpo}</div>`;
 }
 function resumenN(t){
@@ -253,7 +255,6 @@ function dialogNuevo(t,busy){
      <span class="mi" style="font-size:20px;color:${dic?'var(--dec)':'var(--n400)'}">ac_unit</span>
      <div style="flex:1"><div style="font-size:13px;font-weight:600;color:${dic?'var(--dec)':'#fff'}">Horario de diciembre</div><div style="font-size:10.5px;color:var(--n400)">7 días sin descanso · tope +${MAS} h</div></div>
      <span class="mini ${dic?'on':''}" style="${dic?'background:rgba(var(--dec-rgb),.4)':''}"><i style="${dic?'background:var(--dec)':''}"></i></span></div>`:''}`;
-  const copiar=`<span style="font-size:11.5px;font-weight:600;color:var(--info);cursor:pointer" class="flex items-center gap-1"><span class="mi" style="font-size:14px">content_copy</span>Copiar lunes a todos</span>`;
   return `<div class="dim"></div><div class="dlg" style="left:0;right:0;top:28px;bottom:0;border-radius:24px 24px 0 0;background:var(--ds)">
    <div style="padding:10px 0 0;display:flex;justify-content:center"><i style="width:40px;height:4px;border-radius:2px;background:var(--n600)"></i></div>
    <div class="flex items-center" style="padding:12px 20px 16px;gap:12px">
@@ -263,7 +264,7 @@ function dialogNuevo(t,busy){
      ${seccion('Información',`<div class="grid gap-2">${campoN('Nombre',dic?'Horario diciembre tienda':'Horario tienda 42 h')}${campoN('Descripción (opcional)',dic?'7 días, sin descanso':'Descripción breve',!dic)}</div>`)}
      ${seccion('Tipo',tipo)}
      <div style="position:sticky;top:-4px;z-index:5;background:var(--ds);margin:0 -20px 18px;padding:8px 20px 10px;box-shadow:0 8px 12px -10px rgba(0,0,0,.6)">${resumenN(t)}</div>
-     ${seccion('Semana',sem.map(diaFila).join(''),copiar)}
+     ${seccion('Semana',sem.map(diaFila).join(''),`<span style="font-size:11px;color:var(--n500)">Toca un día para editarlo</span>`)}
    </div>
    <div class="flex gap-3" style="padding:14px 20px 18px;border-top:1px solid rgba(54,65,82,.5)">
      <div class="obtn" style="flex:0 0 36%;color:var(--n300);border-color:var(--n600);height:48px">Cancelar</div>
