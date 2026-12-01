@@ -181,7 +181,7 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   - 422 y 502: su `mensaje`.
   - El resto: genérico.
 - Mientras se envía, el back queda bloqueado.
-- **Pendiente de backend:** `nit_comercio` de POR CUOTAS. `nitPqrPorCuotasProvider` vale `null`, así que hoy la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio. Cuando backend entregue el NIT, solo cambia ese provider.
+- ~~Pendiente de backend: `nit_comercio` de POR CUOTAS.~~ Resuelto el 2026-12-01: `Empresas` ahora trae `nitEmpresa` por comercio (número). `ComercioCertificado.nitEmpresa` lo guarda como solo dígitos (`null` si no llega o no es entero positivo). `nitComercioProvider(empresa)` lo toma de la lista de comercios, que sigue viva en la pila de pantallas, así que no hace otra consulta. Si el comercio no trae NIT, la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio.
 - «Conservar mi cupo» (2026-12-01): botón de texto debajo de «Continuar», en el mismo pie fijo. No llama a ningún servicio. Muestra «Conservas tu cupo» («No cancelamos nada. Tu cupo con Por Cuotas sigue activo y tu estado de cuenta llega a tu correo.»), con el tono nuevo `neutro` de `QuacTarjetaResultado` (candado sobre lavanda), y «Entendido» vuelve a la lista de comercios. Es la vista «conserva» de la presentación.
 - Tests: `cancelacion_cupo_api_test.dart`, `cancelacion_cupo_test.dart` y `preguntas_cancelacion_screen_test.dart`. En verde: 538 tests (certificados, paz_y_salvo, cupo, shared, core). `analyze` limpio.
 
