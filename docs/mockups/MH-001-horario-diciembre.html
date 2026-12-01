@@ -57,7 +57,7 @@ const MESL=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','S
 const JOR=42, EXT=12, MAS=8;               // parámetros del ejemplo: jornada 42, extras 12
 const fmtH=h=>(Math.round(h*10)/10).toString().replace('.',',');
 const S={
-  dc:{}, pant:'crear',
+  dc:{}, pant:'crear', temp:true,
   /* 1 crear */ dic:false, esp:false, fest:false, horas:42, fase:'form', dia:0, errDlg:false,
   /* 2 aprobación */ rol:'JS', est:'pendiente', dlgAp:null, exp:true,
   /* 3 asignación */ semIni:new Date(2026,11,27), picker:true, foco:new Date(2026,11,1), confirmada:null,
@@ -65,7 +65,7 @@ const S={
 };
 const PANT=[['crear','1 · Crear tipo de horario'],['aprobar','2 · Aprobación del tipo'],['asignar','3 · Asignación a un empleado'],['malla','4 · Aprobar la malla (Jefe Inmediato)']];
 const ESTADOS={
- crear:[['base','Sin marcar (como hoy)'],['dic60','Diciembre · 60 h (12 extras + 6 pendientes)'],['err','Diciembre · error: pasa de 62 h'],['bajo','Diciembre · error: menos de 42 h'],['guardando','Guardando'],['exito','Tipo creado']],
+ crear:[['enero','Fuera de temporada · 4 de enero'],['base','Sin marcar (como hoy)'],['dic60','Diciembre · 60 h (12 extras + 6 pendientes)'],['err','Diciembre · error: pasa de 62 h'],['bajo','Diciembre · error: menos de 42 h'],['guardando','Guardando'],['exito','Tipo creado']],
  aprobar:[['pendiente','Pendiente'],['aprobado','Aprobado'],['rechazado','Rechazado']],
  asignar:[['errNov','Rechazada · 22 a 28 de nov'],['okNov','Válida · 29 nov a 5 dic'],['ok1','Válida · 20 a 26 de dic'],['ok2','Válida · 27 dic a 2 ene'],['errEne','Rechazada · 3 a 9 de ene'],['conf','Semana confirmada']],
  malla:[['resumen','Resumen de la malla'],['confirma','Confirmación antes de aprobar'],['carga','Aprobando…'],['exito','Éxito'],['falla','Falla']]
@@ -82,14 +82,14 @@ function panel(){
   $('#notas').innerHTML=NOTAS[S.pant];
 }
 function estadoActual(){
-  if(S.pant==='crear'){ if(S.fase==='guardando')return'guardando'; if(S.fase==='exito')return'exito'; if(!S.dic)return'base'; return S.horas>JOR+EXT+MAS?'err':S.horas<JOR?'bajo':(S.horas===60?'dic60':''); }
+  if(S.pant==='crear'){ if(S.fase==='guardando')return'guardando'; if(S.fase==='exito')return'exito'; if(!S.temp)return'enero'; if(!S.dic)return'base'; return S.horas>JOR+EXT+MAS?'err':S.horas<JOR?'bajo':(S.horas===60?'dic60':''); }
   if(S.pant==='aprobar') return S.est;
   if(S.pant==='asignar'){ if(S.confirmada)return'conf'; return S.sel||''; }
   return S.f4;
 }
 function irEstado(k){
   if(k===null){ if(S.pant==='crear'){S.fase='form';} if(S.pant==='aprobar'){S.est='pendiente';S.dlgAp=null;} if(S.pant==='asignar'){S.picker=true;S.confirmada=null;S.semIni=new Date(2026,11,27);S.foco=new Date(2026,11,1);S.sel='ok2';} if(S.pant==='malla'){S.f4='resumen';} return; }
-  if(S.pant==='crear'){ S.fase='form'; S.errDlg=false; S.esp=false;S.fest=false;
+  if(S.pant==='crear'){ S.fase='form'; S.errDlg=false; S.esp=false;S.fest=false; S.temp=k!=='enero'; if(k==='enero'){S.dic=false;S.horas=42;}
     if(k==='base'){S.dic=false;S.horas=42;} if(k==='dic60'){S.dic=true;S.horas=60;} if(k==='err'){S.dic=true;S.horas=64;} if(k==='bajo'){S.dic=true;S.horas=38;}
     if(k==='guardando'){S.dic=true;S.horas=60;S.fase='guardando';} if(k==='exito'){S.dic=true;S.horas=60;S.fase='exito';} }
   if(S.pant==='aprobar'){S.est=k;S.dlgAp=null;}
@@ -103,13 +103,14 @@ function irEstado(k){
 /* ---------- notas por pantalla ---------- */
 const NOTAS={
 crear:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
-<p>· Nueva casilla «Horario de diciembre», aparte de «Horario especial». Se puede crear en cualquier fecha del año.</p>
+<p>· «Especial» y «Festivos» quedan en una sola fila. «Horario de diciembre» va debajo, en una tarjeta propia.</p>
+<p class="mt-1">· La tarjeta solo aparece del 1 de noviembre al 3 de enero. Fuera de esas fechas se ven solo Especial y Festivos (estado «Fuera de temporada»).</p>
 <p class="mt-1">· Al marcarla: los 7 días son laborales y no se puede marcar descanso. El tope semanal pasa de jornada + extras a jornada + extras + 8 (ejemplo: 42 + 12 + 8 = 62 h).</p>
 <p class="mt-1">· Las horas por encima de 54 se muestran como «pendientes por compensar»; las extras llegan hasta 12.</p>
 <p class="mt-1">· El tipo siempre va a aprobación. No se deja guardar con menos de 42 h ni con más de 62 h.</p>
 <p class="mt-1">· Marcar «Horario de diciembre» desactiva «Horario especial» y «Horario con Festivos».</p>
 <p class="font-semibold text-slate-200 mt-3 mb-1">Se calca sin cambios</p>
-<p>Encabezado del diálogo, «Horario especial» con motivo y vigencia, «Horario con Festivos», nombre, descripción, selector de días, tarjeta del día, almuerzo, «Copiar horario a todos los días», contador de horas y botones.</p>`,
+<p>Encabezado del diálogo, panel de «Horario especial» con motivo y vigencia, nombre, descripción, selector de días, tarjeta del día, almuerzo, «Copiar horario a todos los días», contador de horas y botones.</p>`,
 aprobar:`<p class="font-semibold text-slate-200 mb-1">Cómo funciona</p>
 <p>· En la tarjeta del tipo, junto al nombre, sale la etiqueta «Horario especial de diciembre» y debajo «6 h pendientes por compensar».</p>
 <p class="mt-1">· «Extras» muestra 12 h: las 6 h pendientes no se suman a las extras. «Total semana» sí las incluye (60 h).</p>
@@ -181,11 +182,9 @@ function crear(){
   const dialog=`<div class="dim"></div><div class="dlg" style="left:40px;right:40px;top:24px;bottom:24px">
    <div class="flex items-center gap-3" style="padding:20px;background:var(--dp)"><span style="padding:12px;border-radius:12px;background:rgba(161,255,10,.15);color:var(--brand);font-size:24px" class="mi">access_time_rounded</span><div style="flex:1;font-size:16px;font-weight:600">Tipo de Horario</div><span class="mi" style="color:var(--n400);font-size:24px">close</span></div>
    <div class="sc" style="flex:1;padding:20px;${busy?'opacity:.5;pointer-events:none':''}">
-     ${switchRow('Horario especial',S.esp,"S.esp=!S.esp;draw(true)",dic)}
+     ${opcionesFila(dic)}
      ${espanel}
-     <div style="display:flex;align-items:center;gap:6px">${switchRow('Horario de diciembre',dic,"toggleDic()")}<span class="chip" style="border-color:rgba(var(--dec-rgb),.3);background:rgba(var(--dec-rgb),.1);color:var(--dec);padding:1px 6px;font-size:9px">Nuevo</span></div>
-     ${switchRow('Horario con Festivos',S.fest,"S.fest=!S.fest;draw(true)",dic)}
-     <div style="height:1px;background:var(--n700);margin:6px 0 14px"></div>
+     <div style="height:1px;background:var(--n700);margin:14px 0 14px"></div>
      <div class="inp"><small>Nombre del Tipo de Horario</small>${dic?'Horario diciembre tienda':'Horario tienda 42 h'}</div>
      <div class="inp mt-3"><small>Descripción (Opcional)</small>${dic?'7 días, sin descanso':'<span style="color:var(--n500)">Descripción breve del tipo de horario</span>'}</div>
      <div style="font-size:14px;font-weight:500;margin:16px 0 12px">Selecciona el día a configurar</div>
@@ -212,6 +211,14 @@ function crear(){
   return fondoMenu('Tipos de horario')+dialog+over;
 }
 function fondoMenu(titulo){return `<div style="padding:14px 16px;background:var(--dp);font-size:16px;font-weight:600;text-align:center">${titulo}</div><div style="flex:1;padding:16px"><div style="height:70px;border-radius:14px;background:var(--ds);margin-bottom:12px"></div><div style="height:70px;border-radius:14px;background:var(--ds)"></div></div>`}
+/* Especial y Festivos en una fila; Diciembre en tarjeta propia, solo del 1 de nov al 3 de ene (D23) */
+function opcionesFila(dic){
+  return `<div class="flex" style="gap:8px">${switchRow('Especial',S.esp,"S.esp=!S.esp;draw(true)",dic)}${switchRow('Festivos',S.fest,"S.fest=!S.fest;draw(true)",dic)}</div>
+   ${S.temp?`<div onclick="toggleDic()" style="cursor:pointer;margin-top:8px;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:10px;border:1px solid ${dic?'rgba(var(--dec-rgb),.5)':'var(--n700)'};background:${dic?'rgba(var(--dec-rgb),.1)':'transparent'}">
+    <span class="mi" style="color:${dic?'var(--dec)':'var(--n400)'};font-size:20px">ac_unit</span>
+    <div style="flex:1"><div style="font-size:13px;font-weight:600;color:${dic?'var(--dec)':'#fff'}">Horario de diciembre</div><div style="font-size:11px;color:var(--n400)">7 días sin descanso · tope +${MAS} h</div></div>
+    <span class="mi" style="font-size:20px;color:${dic?'var(--dec)':'var(--n600)'}">${dic?'check_circle':'radio_button_unchecked'}</span></div>`:''}`;
+}
 function toggleDic(){S.dic=!S.dic;if(S.dic){S.esp=false;S.fest=false;if(S.horas<JOR)S.horas=JOR;if(S.dia===6)S.dia=6;}draw(true)}
 function crearTipo(){
   const t=totales(); if(t.err||t.bajo){S.errDlg=true;draw(true);return;}

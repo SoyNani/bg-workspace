@@ -13,7 +13,7 @@ La solución es un tipo de horario con la casilla «Horario de diciembre». Este
 
 ## 2. Resultado esperado
 
-- [ ] Al crear un tipo de horario, el Jefe Inmediato puede marcar la casilla «Horario de diciembre». Al marcarla, se apagan «Horario especial» y «Horario con festivos», los 7 días quedan laborales y no se puede marcar descanso.
+- [ ] Al crear un tipo de horario entre el 1 de noviembre y el 3 de enero, el Jefe Inmediato ve, debajo de la fila «Especial · Festivos», la tarjeta «Horario de diciembre» y puede marcarla; fuera de esas fechas la tarjeta no aparece (D23, D24). Al marcarla, se apagan «Horario especial» y «Horario con festivos», los 7 días quedan laborales y no se puede marcar descanso.
 - [ ] Un tipo de diciembre acepta entre la jornada y jornada + extras + 8 horas semanales (con 42/12: de 42 a 62 h) y siempre va al flujo de aprobación.
 - [ ] Las horas que pasan de jornada + extras se muestran en el chip «Diciembre · N h pendientes» y no como extras. El chip va cerrado por defecto, se despliega con la explicación al tocarlo y es de color cian.
 - [ ] El chip aparece en la creación del tipo, en la aprobación y consulta de tipos (Jefe Superior y Jefe de Área) y en cada empleado de la malla que aprueba el Jefe Inmediato.
@@ -35,6 +35,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42 y HorasExtraSemana 12.
 8. Dada una malla con dos empleados, uno con tipo de diciembre de 60 h y otro con tipo normal, cuando el Jefe Inmediato toca «Aprobar», entonces la confirmación nombra al primero. Al aceptar y bajar al CRM, solo el primero queda «Pendiente por compensatorio» con 6 h.
 9. Dada una malla con tipo de diciembre que falla al bajar al CRM, cuando el Jefe Inmediato la aprueba, entonces no queda ninguna marca.
 10. Dado un tipo de diciembre de 50 h aprobado en una malla, cuando baja al CRM, entonces el empleado queda marcado con 0 h pendientes (D14).
+11. Dado el 4 de enero de 2027, cuando el Jefe Inmediato abre la creación de un tipo, entonces solo ve «Especial» y «Festivos». El 1 de noviembre y el 3 de enero sí ve la tarjeta «Horario de diciembre» (D24).
 
 ## 4. Alcance
 
@@ -68,6 +69,8 @@ Parámetros de ejemplo: HorasJornadaSemana 42 y HorasExtraSemana 12.
 | D20 | Chip cerrado por defecto, desplegable, color cyan400 `#00B7D4`. | Componente de chip reutilizado en las tres pantallas. |
 | D21 | Mockup aprobado. | Fuente de verdad visual. |
 | D22 | El aviso de semana inválida va en la lista de tipos (tipos de diciembre deshabilitados con nota), no en el selector de semanas, que queda como hoy. Revisa la parte del selector de D19 y la pestaña 3 del mockup. | El selector no recibe el tipo; la lista de tipos sí conoce la semana. |
+| D23 | Especial y Festivos en una fila; Horario de diciembre en tarjeta propia debajo. Revisa la forma de D12 y la pestaña 1 del mockup. | Tres switches en columna ocupan demasiado. |
+| D24 | La tarjeta de diciembre solo aparece del 1 de noviembre al 3 de enero. Los tipos ya creados siguen como hoy. Revisa la parte de D8 de «cualquier fecha». | En enero el tipo queda desactivado. |
 
 ## 6. Contratos
 

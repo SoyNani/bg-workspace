@@ -6,7 +6,7 @@ Linaje: nace de `dev`.
 - `flutter/MobileBaguer`: worktree `worktrees/MH-001/flutter/MobileBaguer`, `feature/MH-001` pusheada, HEAD `d5437562`.
 - `flutter/ConnectionAPI`: worktree no creado.
 
-Aprobado en esta sesión: spec D1–D22 (D22 revisa a D19: el aviso de semana inválida va en la lista de tipos), plan T1–T4, reparto una persona.
+Aprobado: spec D1–D24 (D23 y D24 del 2026-12-01 revisan la forma de D12 y la fecha de creación de D8) (D22 revisa a D19: el aviso de semana inválida va en la lista de tipos), plan T1–T4, reparto una persona.
 
 Hecho:
 - **Front de T1 a T4** en `MobileBaguer`:
@@ -18,13 +18,14 @@ Hecho:
 Bloqueo: acceso a datos caído. Hay que habilitar el acceso de lectura a `pruebasbd` (OPS-MH-001-0) para leer la tabla de tipos, la de asignaciones y los procedimientos `APP_MallaHoraria_*`.
 
 Pendiente inmediato:
+- Retrabajo del front de T1 por D23 (Especial y Festivos en una fila, Diciembre en tarjeta) y D24 (tarjeta solo del 1 de nov al 3 de ene, criterio 11). Mockup ya ajustado.
 - Crear `worktrees/MH-001/flutter/ConnectionAPI` desde `origin/dev` y escribir la parte back y SQL de T1 → T2 ∥ T3 ∥ T4 según el plan (`migracion.sql`, DTO, entidades, procedimientos). Ninguna task tiene `[x]` hasta que esté su back.
 - Pendientes de verificación:
   - R6: las 4 pantallas en dispositivo contra el mockup. Hay que revisar si «Pendientes por compensar» se parte en varias líneas en teléfonos angostos.
   - Requests y consultas contra `connectionapi-dev`.
 
 No reabrir:
-- D1–D22 y la partición T1–T4.
+- D1–D24 y la partición T1–T4.
 - En `dev`, «Asignar Malla» aprueba directo: la confirmación de diciembre solo aparece si el JI tiene empleados de diciembre.
 - El `horasExtra` que se envía al aprobar un tipo de diciembre son las extras sin pendientes.
 - Las horas pendientes se limitan a 8.
