@@ -19,7 +19,7 @@ La pantalla suma una fila fija sobre la lista con un campo de búsqueda y un ico
 - [ ] Al tocar un estado, el sheet se cierra y la lista muestra solo las recepciones de ese estado. «Todos» quita el filtro. Con un filtro activo, el icono se ve marcado.
 - [ ] Con filtro o búsqueda activos aparecen el chip «Mostrando: {estado} ✕», que quita el filtro, y el contador «N de M» junto al título «Recepciones».
 - [ ] Si el filtro y la búsqueda no dejan ninguna recepción, la pantalla lo dice y ofrece «Limpiar búsqueda y filtro».
-- [ ] Al recargar la bandeja (refrescar, volver de una acción o cambiar de rol), el filtro y el texto vuelven a cero.
+- [ ] Al refrescar la bandeja o cambiar de rol, el filtro y el texto vuelven a cero. Después de aprobar o rechazar una recepción se mantienen (D13).
 
 ## 3. Criterios de aceptación
 
@@ -31,8 +31,9 @@ La pantalla suma una fila fija sobre la lista con un campo de búsqueda y un ico
 6. Dado el texto «nike» escrito en el buscador, las cantidades del sheet no cambian: cuentan toda la bandeja.
 7. Dada una recepción cuyo estado no cae en ningún grupo, aparece solo con «Todos».
 8. Dado un filtro activo, cuando el empleado cambia de rol o refresca la bandeja, la lista vuelve a mostrar todo y el campo queda vacío.
-9. Mientras la bandeja carga, si falla o si está vacía, la fila de búsqueda y filtro no se muestra.
-10. Dado el filtro «Aprobada» y el texto «botín» sin coincidencias, la pantalla muestra el mensaje de sin resultados y «Limpiar búsqueda y filtro» devuelve la lista completa.
+9. Dado un filtro activo, cuando el empleado aprueba una recepción y vuelve a la lista, el filtro y el texto siguen aplicados.
+10. Mientras la bandeja carga, si falla o si está vacía, la fila de búsqueda y filtro no se muestra.
+11. Dado el filtro «Aprobada» y el texto «botín» sin coincidencias, la pantalla muestra el mensaje de sin resultados y «Limpiar búsqueda y filtro» devuelve la lista completa.
 
 ## 4. Alcance
 
@@ -55,6 +56,7 @@ La pantalla suma una fila fija sobre la lista con un campo de búsqueda y un ico
 | D10 | Mockup aprobado, con chip «Mostrando» y contador «N de M». | Fuente de verdad visual |
 | D11 | La tarjeta no agrega la descripción; solo resalta el texto buscado en factura y proveedor. | Resaltado en la tarjeta existente |
 | D12 | Cantidades del sheet sobre toda la bandeja; estado sin grupo solo en «Todos»; sin fila de búsqueda en carga, error o bandeja vacía; el resumen no cambia con el filtro. | Conteo sobre la bandeja completa |
+| D13 | Revisa a D7: se limpian al refrescar y al cambiar de rol; se mantienen después de una acción. | No reiniciar el filtro cuando una acción termina |
 
 ## 6. Contratos
 
