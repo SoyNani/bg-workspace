@@ -19,4 +19,4 @@ Agrupar en este workspace los REQ de la app `quac/app-quac-v2`. No reemplaza el 
 
 | REQ | Fase | Fecha |
 |---|---|---|
-| AQ-017 | implementar: T1–T3 y T5 hechas (`d2328e7`, push pendiente por credenciales); T4 bloqueada por dato de backend | 2026-11-27 |
+| AQ-017 | auditoría: APPROVED sin P0/P1, 3 P2 recomendados; T4 bloqueada por dato de backend; push pendiente por credenciales | 2026-12-01 |

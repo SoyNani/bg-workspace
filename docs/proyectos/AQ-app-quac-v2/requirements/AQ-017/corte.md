@@ -1,24 +1,30 @@
-# Corte · AQ-017 · 2026-11-27
+# Corte · AQ-017 · 2026-12-01
 
-Fase cerrada: implementar (T1–T3 y T5; T4 bloqueada)
-Siguiente: pushear `feature/AQ-017-certificados` cuando se renueven las credenciales de GitHub; probar en dispositivo contra pruebas (R6). Después, `/implementar AQ-017` T4 cuando backend dé el dato de spec §8 punto 7, o `/auditoria AQ-017` sobre T1–T3 y T5 si el arquitecto decide auditar sin T4.
-Linaje: nace de `develop` (`be2e418`) · Worktree: `worktrees/AQ-017/quac/app-quac-v2` · Rama: `feature/AQ-017-certificados` · HEAD local: `d2328e7` · origin en `bee61af` (falta pushear T5)
+Fase cerrada: auditoria (`auditoria.md`, veredicto **APPROVED**, sin P0/P1)
+Siguiente: `/qa AQ-017` en sesión nueva. Si la arquitecta marca los P2 recomendados, antes va `/post-auditoria AQ-017`.
+Linaje: nace de `develop` (`be2e418`) · Worktree: `worktrees/AQ-017/quac/app-quac-v2` · Rama: `feature/AQ-017-certificados` · HEAD local: `0c23a6e` (17 commits sin push)
 
-Aprobado: spec D1–D11, plan T1–T5, ficha; `AGENTS.md` del repo (`a834e3b`) y ficha `quac` en la raíz.
+Aprobado en esta sesión: veredicto APPROVED. Panel R1, R2, R3, R4, R6 y R7. La auditoría la hizo la misma sesión que implementó los ajustes (sesgo declarado), así que se recomienda otra en sesión nueva.
 Hecho:
-- T1 `e8aed8c`: opción del menú y lista de comercios, cliente HTTP propio con `TokenCrmBaguer`.
-- T2 `55740ed`: detalle con obligaciones tal como llegan y marca de cesión a TUAVAL.
-- T3 `bee61af`: solicitud con envío único y frontera de sesión, confirmación con correo y 48 h, aviso del 400 con el texto del servicio, falla con línea de atención.
-- T5 `d2328e7` (2026-11-27, D11): backend cambió el contrato. Las rutas van sin `{nit}` (`GET /Empresas`, `GET /{empresa}`, `POST /{empresa}/Solicitar`), el NIT sale del Bearer y el cliente propio adjunta `Authorization: Bearer` + `TokenCrmBaguer`. Un 401 sigue sin cerrar la sesión. 464 tests de la verificación en verde.
-- get-web de pruebas ya publica el ítem `certificados_paz_y_salvo` («Certificados, Paz y Salvo»).
-- Toolchain en esta máquina: fvm 4.3.2 + Flutter 3.38.9. En PowerShell, anteponer `$env:LOCALAPPDATA\Pub\Cache\bin` al PATH. fvm imprime «Can't load Kernel binary: Invalid SDK hash», que es inofensivo.
+- Ajustes 2026-11-30/12-01: confirmación a pantalla completa, bloque del paz y salvo, comercios en tarjetas, «Antes de cancelar tu cupo», preguntas, «Conservar mi cupo», PQR por `POST /v2/pqr` con `nitEmpresa`, el 409 del CRM tratado como el 400.
+- La arquitecta confirma que `/v2/pqr` ya registra en pruebas.
+- Suite completa en verde con el código comprometido (1.737). Las 5 rojas de `icono_app_service_test` son del cambio local `kDebugMode`, que no se sube.
 
-Bloqueos:
-- Push: `git push` y `git ls-remote` responden «Repository not found». La credencial de GitHub guardada (Git Credential Manager) ya no tiene acceso a `Digital-Baguer/app-quac-v2`.
-- T4 (aviso POR CUOTAS con cupo activo y sin saldo) espera el dato de spec §8 punto 7. Sin código.
-Verificaciones pendientes:
-- R6: ver la lista, el detalle y la solicitud en dispositivo contra pruebas (`env.json` con `TOKEN_CRM_BAGUER`; correr con `--dart-define-from-file=env.json`).
-- Puntos «Por confirmar con backend» de spec §8. OPS-AQ-017-1..3.
-- Suite completa del repo (la última corrida completa fue en T3: 1688).
+P2 recomendados para `/post-auditoria`, si la arquitecta los marca:
+1. El back tras «Recibimos tu solicitud» permite una segunda PQR.
+2. Un 2xx mal formado se muestra como «no pudimos registrar».
+3. Documentación desactualizada: README del feature, iteración, `AGENTS.md` y spec §4/D7.
 
-No reabrir: D1–D11; partición T1–T5; cliente HTTP propio con Bearer que solo se adjunta, sin cerrar sesión ante 401; la confirmación no muestra `documento`; la línea de atención solo aparece al fallar la solicitud y se asocia por `nombre`; el aviso del 400 lleva solo el texto del servicio; los montos se guardan como texto y los no numéricos se pintan tal cual.
+Bloqueo:
+- Push: GitHub responde «Repository not found» para `Digital-Baguer/app-quac-v2` y para el workspace. Hay que renovar la credencial en Git Credential Manager.
+- T4 espera el dato de backend (spec §8 punto 7).
+
+Pendiente inmediato: renovar la credencial y hacer push de la rama, sin `lib/core/icono_app/icono_app_service.dart`, que es solo local. Luego `/qa AQ-017` con la lista de pantallas de R6 que está en `auditoria.md` §Limitaciones.
+
+No reabrir:
+- D1–D11 y la partición T1–T5.
+- La PQR va por `/v2/pqr` y no por `CancelacionCupo` (arquitecta, 2026-12-01).
+- `nit_comercio` sale de `nitEmpresa`.
+- El 409 del CRM se muestra como el 400.
+- «Conservar mi cupo» con el tono `neutro`.
+- El cambio local del ícono no se commitea.
