@@ -182,6 +182,12 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   - El resto: genérico.
 - Mientras se envía, el back queda bloqueado.
 - ~~Pendiente de backend: `nit_comercio` de POR CUOTAS.~~ Resuelto el 2026-12-01: `Empresas` ahora trae `nitEmpresa` por comercio (número). `ComercioCertificado.nitEmpresa` lo guarda como solo dígitos (`null` si no llega o no es entero positivo). `nitComercioProvider(empresa)` lo toma de la lista de comercios, que sigue viva en la pila de pantallas, así que no hace otra consulta. Si el comercio no trae NIT, la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio.
+- **Cambio del 2026-12-01: la solicitud va a `CancelacionCupo`, no a `/v2/pqr`.**
+  - En pruebas, `POST /v2/pqr` responde 404 «The route api/v2/pqr could not be found». `POST /v2/crmbaguer/CertificadosCartera/CancelacionCupo` sí existe: sin credenciales responde 401. Es el servicio 5 de «Documentacion servicios apibaguer.md», sin NIT en la ruta porque lo toma del Bearer (T5).
+  - Cuerpo: `{respuestas: [{idPregunta, respuesta}]}`, una por pregunta respondida, sin espacios en los extremos; no se envía `notas`. El CRM radica la PQR y devuelve `numeroPqr`.
+  - Confirmación: «Radicamos tu solicitud con el número {numeroPqr}», o `numeroSolicitud` si no llega; sin número, el mismo texto sin él.
+  - Fallas: un 400 con texto muestra ese texto; lo demás, el genérico.
+  - Se quitaron `PqrApi`, la `descripcion` armada y el uso de `nitEmpresa` para la PQR (el campo queda en el DTO de comercios, sin uso). D7 cambia otra vez: ahora sí se consume `CancelacionCupo`.
 - «Conservar mi cupo» (2026-12-01): botón de texto debajo de «Continuar», en el mismo pie fijo. No llama a ningún servicio. Muestra «Conservas tu cupo» («No cancelamos nada. Tu cupo con Por Cuotas sigue activo y tu estado de cuenta llega a tu correo.»), con el tono nuevo `neutro` de `QuacTarjetaResultado` (candado sobre lavanda), y «Entendido» vuelve a la lista de comercios. Es la vista «conserva» de la presentación.
 - Tests: `cancelacion_cupo_api_test.dart`, `cancelacion_cupo_test.dart` y `preguntas_cancelacion_screen_test.dart`. En verde: 538 tests (certificados, paz_y_salvo, cupo, shared, core). `analyze` limpio.
 
