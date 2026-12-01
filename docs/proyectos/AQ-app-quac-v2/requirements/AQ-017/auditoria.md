@@ -7,6 +7,12 @@
 > Base auditada:
 > - `worktrees/AQ-017/quac/app-quac-v2` (`feature/AQ-017-certificados` vs `develop` en `be2e418`; 21 commits, 40 archivos)
 
+> **Actualización 2026-12-01 (pedida por la arquitecta en la misma sesión):** se corrigieron dos P2 recomendados.
+> - «Volver» y el back del sistema tras «Recibimos tu solicitud» van a la lista de comercios. Tiene test de regresión para los dos caminos y la suite de certificados queda en 165 en verde.
+> - La documentación (README del feature, iteración, `AGENTS.md`, spec §4/§6/D7/§9) quedó actualizada.
+>
+> El P2 del 2xx mal formado sigue abierto.
+
 ## Veredicto: APPROVED
 
 La rama hace lo que piden la spec y el plan vigente:

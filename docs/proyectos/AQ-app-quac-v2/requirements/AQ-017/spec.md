@@ -39,10 +39,10 @@ La solución agrega en el menú Más la opción «Certificados y paz y salvo». 
 
 ## 4. Alcance
 
-**Incluido:** opción del menú, lista de comercios, detalle con obligaciones, solicitud del certificado, confirmación, aviso de rechazo, estados de carga, vacío y error.
+**Incluido:** opción del menú, lista de comercios, detalle con obligaciones, solicitud del certificado, confirmación, aviso de rechazo, estados de carga, vacío y error. Desde el 2026-11-30/12-01 (D7, cambio de la arquitecta): bloque «¿Necesitas el paz y salvo?» en la confirmación de POR CUOTAS, «Antes de cancelar tu cupo» (`AntesDeCancelar`) con «Continuar» y «Conservar mi cupo», preguntas del motivo (`PreguntasCancelacion`) y PQR de la cancelación por `POST /v2/pqr`.
 
 **Excluido:**
-- Cancelación de cupo de POR CUOTAS en la app, con preguntas, PQR y retención: va en un REQ aparte (D7).
+- La cancelación del cupo en sí: la hace servicio al cliente a partir de la PQR; la app no consume `CancelacionCupo` (D7).
 - Historial de solicitudes (servicio `Solicitudes`): no lo pidió el arquitecto.
 - Ver o descargar el documento en la app: llega por correo (RF-04).
 - Generar el documento o elegir su tipo: lo hace el CRM (RF-03).
@@ -59,7 +59,7 @@ La solución agrega en el menú Más la opción «Certificados y paz y salvo». 
 | D4 | La app consume el proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` con los headers `TokenCrmBaguer` y `Authorization: Bearer` de la sesión; backend toma el NIT del Bearer (contrato cambiado el 2026-11-27, T5) | Valor del token en la configuración de entorno, nunca en el repo; cliente HTTP propio del feature, para que un 401 no cierre la sesión |
 | D5 | Se lista lo que devuelve `Empresas`, y en la interfaz se llaman «comercios» | Fila: ícono sobre un círculo claro y nombre, nada más |
 | D6 | El detalle muestra las obligaciones y el botón «Solicitar certificado»; el documento lo decide el sistema | La app no interpreta `tipoDocumento` ni `documento` para decidir |
-| D7 | La cancelación de cupo de POR CUOTAS va en un REQ aparte; en ese caso la app muestra el aviso de servicio al cliente | No se consumen `PreguntasCancelacion` ni `CancelacionCupo`; el aviso espera el dato de §8 punto 7 |
+| D7 | ~~La cancelación de cupo de POR CUOTAS va en un REQ aparte~~ Cambiada 2026-11-30/12-01 por la arquitecta: el cliente de POR CUOTAS pide el paz y salvo desde la confirmación; ve «Antes de cancelar tu cupo», responde las preguntas y la app radica una PQR por `POST /v2/pqr` (contrato «Documentacion servicio registrar PQR.md») | Se consumen `AntesDeCancelar`, `PreguntasCancelacion` y `/v2/pqr` (`nit_comercio` = `nitEmpresa` de `Empresas`, descripción «encabezado + pregunta: respuesta»); no `CancelacionCupo`. El bloque sale por el nombre del comercio hasta que llegue el dato de §8 punto 7 (T4) |
 | D8 | AQ-007.6 no se borra ni se modifica; lo nuevo entra por la opción del menú | Clave de pantalla nueva en el catálogo; no se toca la clave `paz_y_salvo` ni su pantalla |
 | D9 | Rama `feature/AQ-017-certificados`, limpia desde `develop` | — |
 | D10 | Ante el rechazo de una solicitud, el botón sigue activo y se muestra el mensaje del servicio | Sin campo nuevo en el backend |
@@ -73,6 +73,8 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 | `GET /Empresas` → `[{empresa, codigo, nombre}]` | api-quac-v2 (existe) | se consume |
 | `GET /{empresa}` → `{nombreEmpresa, tipoDocumento, documento, puedeSolicitarPazYSalvo, cancelacionPendiente, obligaciones[{numero, comercio, valorCupo, saldo, estadoCartera, estadoCupo, cedidaATuAval, fechaCesion}]}` | api-quac-v2 (existe) | se consume; la app usa `obligaciones` |
 | `POST /{empresa}/Solicitar` (sin cuerpo) → `{idSolicitud, enviado, emailEnmascarado, mensaje, …}` | api-quac-v2 (existe) | se consume |
+| `GET /{empresa}/AntesDeCancelar` → `{titulo, descripcion, items[]}`; `GET /PreguntasCancelacion` → `[{idPregunta, orden, texto, tipo, opciones, obligatoria}]`; `409` con texto plano por regla de negocio | api-quac-v2 (existe) | se consume (D7); el 409 se muestra como el 400 |
+| `POST {API_QUAC_V2}/api/v2/pqr` con `TokenAPP` + Bearer, cuerpo `{nit_comercio, descripcion}` → `{n_ticket, uuid}`; 401, 422, 429 (escenario 802), 502 (escenario 900) | api-quac-v2 (existe desde 2026-12-01 en pruebas) | se consume (D7) |
 | Errores: 400 con el cuerpo del CRM (texto), 401 por token inválido o sin sesión, 404 por ruta inexistente, 502 si el CRM no responde | api-quac-v2 (existe) | la app los mapea a los estados de §3 |
 | Validación de que el `nit` sea el del cliente en sesión | api-quac-v2 | modificado: en curso por backend (D4) |
 | Variable de entorno del token CRM en la configuración de la app | app-quac-v2 | nueva, con un valor vacío en la plantilla de ejemplo |
@@ -111,8 +113,8 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 |---|---|
 | Spec | aprobada 2026-11-26 |
 | Plan | aprobado 2026-11-26 (T1–T4) |
-| Implementación | T1–T3 en `feature/AQ-017-certificados` (`bee61af`); T4 bloqueada |
-| Auditoría | |
+| Implementación | T1–T3 y T5 + ajustes 2026-11-30/12-01 en `feature/AQ-017-certificados`; T4 bloqueada |
+| Auditoría | APPROVED 2026-12-01 (`auditoria.md`); P2 del back tras la PQR corregido |
 | PR / deploy | |
 
 ## 10. Cambios posteriores

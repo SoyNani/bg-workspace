@@ -11,15 +11,15 @@ Hecho:
 - Suite completa en verde con el código comprometido (1.737). Las 5 rojas de `icono_app_service_test` son del cambio local `kDebugMode`, que no se sube.
 
 P2 recomendados para `/post-auditoria`, si la arquitecta los marca:
-1. El back tras «Recibimos tu solicitud» permite una segunda PQR.
+1. ~~El back tras «Recibimos tu solicitud» permite una segunda PQR.~~ Corregido el 2026-12-01.
 2. Un 2xx mal formado se muestra como «no pudimos registrar».
-3. Documentación desactualizada: README del feature, iteración, `AGENTS.md` y spec §4/D7.
+3. ~~Documentación desactualizada.~~ Actualizada el 2026-12-01.
 
 Bloqueo:
-- Push: GitHub responde «Repository not found» para `Digital-Baguer/app-quac-v2` y para el workspace. Hay que renovar la credencial en Git Credential Manager.
+- Push: resuelto el 2026-12-01 (rama en `d1337a7`).
 - T4 espera el dato de backend (spec §8 punto 7).
 
-Pendiente inmediato: renovar la credencial y hacer push de la rama, sin `lib/core/icono_app/icono_app_service.dart`, que es solo local. Luego `/qa AQ-017` con la lista de pantallas de R6 que está en `auditoria.md` §Limitaciones.
+Pendiente inmediato: `/qa AQ-017` con la lista de pantallas de R6 que está en `auditoria.md` §Limitaciones.
 
 No reabrir:
 - D1–D11 y la partición T1–T5.
