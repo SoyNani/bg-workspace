@@ -182,7 +182,11 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   - El resto: genérico.
 - Mientras se envía, el back queda bloqueado.
 - ~~Pendiente de backend: `nit_comercio` de POR CUOTAS.~~ Resuelto el 2026-12-01: `Empresas` ahora trae `nitEmpresa` por comercio (número). `ComercioCertificado.nitEmpresa` lo guarda como solo dígitos (`null` si no llega o no es entero positivo). `nitComercioProvider(empresa)` lo toma de la lista de comercios, que sigue viva en la pila de pantallas, así que no hace otra consulta. Si el comercio no trae NIT, la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio.
-- **Cambio del 2026-12-01: la solicitud va a `CancelacionCupo`, no a `/v2/pqr`.**
+- **Revertido el mismo 2026-12-01 por decisión de la arquitecta: la solicitud vuelve a `POST /v2/pqr`** (documento «Documentacion servicio registrar PQR.md»), con `nit_comercio` tomado de `nitEmpresa` y la `descripcion` armada.
+  - En pruebas `/v2/pqr` sigue respondiendo 404: falla hasta que backend publique la ruta.
+  - Se conserva el ajuste de errores: un 409 de los servicios del CRM se trata como el 400 y muestra su texto. Por ejemplo, `CancelacionCupo` respondía «El cliente no cumple las condiciones…».
+  - El bloque de abajo queda como historia del intento.
+- ~~Cambio del 2026-12-01: la solicitud va a `CancelacionCupo`, no a `/v2/pqr`.~~
   - En pruebas, `POST /v2/pqr` responde 404 «The route api/v2/pqr could not be found». `POST /v2/crmbaguer/CertificadosCartera/CancelacionCupo` sí existe: sin credenciales responde 401. Es el servicio 5 de «Documentacion servicios apibaguer.md», sin NIT en la ruta porque lo toma del Bearer (T5).
   - Cuerpo: `{respuestas: [{idPregunta, respuesta}]}`, una por pregunta respondida, sin espacios en los extremos; no se envía `notas`. El CRM radica la PQR y devuelve `numeroPqr`.
   - Confirmación: «Radicamos tu solicitud con el número {numeroPqr}», o `numeroSolicitud` si no llega; sin número, el mismo texto sin él.
