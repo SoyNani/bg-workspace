@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PVP-001 · Filtro y búsqueda</title>
+<script src="https://cdn.tailwindcss.com/3.4.1"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0" rel="stylesheet">
+<style>
+  :root{
+    /* AppColors (lib/core/config/theme/app_colors.dart) */
+    --white:#FFFFFF; --darkPrimary:#0D1B2A; --darkSecondary:#1B2B3A;
+    --n700:#364152; --n600:#4B5565; --n500:#697586; --n400:#9AA4B2; --n300:#CDD5DF; --n200:#E3E8EF;
+    --brand400:#A1FF0A; --brand200:#6BAA07;
+    --info300:#2A8DF7; --info200:#55A4F8; --info100:#AAD1FC;
+    --success400:#03A85D; --success100:#81D5AE;
+    --warning400:#FFBA3A; --warning200:#FFD17C;
+    --danger600:#AA2925; --danger400:#FF3E38; --danger100:#FF9E9B;
+    --cyan50:#CCF7FF; --purple300:#9B77FF;
+  }
+  body{font-family:'Poppins',sans-serif;background:#070f18;color:var(--white);}
+  .ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;letter-spacing:normal;text-transform:none;display:inline-block;white-space:nowrap;-webkit-font-smoothing:antialiased;font-variation-settings:'FILL' 0,'wght' 400,'GRAD' 0,'opsz' 24;}
+  .ms.fill{font-variation-settings:'FILL' 1,'wght' 400,'GRAD' 0,'opsz' 24;}
+  .phone{width:390px;height:844px;background:var(--darkPrimary);border-radius:44px;box-shadow:0 0 0 10px #1a2533,0 30px 60px rgba(0,0,0,.5);overflow:hidden;position:relative;display:flex;flex-direction:column;}
+  .scroll{overflow-y:auto;flex:1;scrollbar-width:none;}
+  .scroll::-webkit-scrollbar{display:none}
+  .tab-on{background:var(--brand400);color:var(--darkPrimary);font-weight:700}
+  .spin{animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .sheet{transform:translateY(100%);transition:transform .25s ease-out}
+  .sheet.open{transform:translateY(0)}
+  .scrim{opacity:0;pointer-events:none;transition:opacity .25s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  input::placeholder{color:var(--n400)}
+  .tab-num{font-variant-numeric:tabular-nums}
+</style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-[1100px] mx-auto px-4 py-6">
+  <h1 class="text-lg font-bold">Aprobación de PVP · filtrar por estado y buscar recepciones</h1>
+  <p class="text-sm text-[color:var(--n400)] mb-4">Mockup de la pantalla principal de PVP en la app. Tema oscuro, ancho de teléfono (390 px). Todo funciona con datos de ejemplo: escribe en el buscador, toca el icono del filtro o cambia de rol.</p>
+
+  <div id="tabs" class="flex flex-wrap gap-2 mb-6"></div>
+
+  <div class="flex flex-col lg:flex-row gap-8 items-start">
+    <!-- TELÉFONO -->
+    <div class="mx-auto lg:mx-0 shrink-0">
+      <p id="tituloEstado" class="text-sm font-semibold mb-3 text-[color:var(--brand400)]"></p>
+      <div class="phone">
+        <!-- Barra de estado del sistema -->
+        <div class="h-[44px] px-7 flex items-center justify-between text-[13px] font-semibold shrink-0">
+          <span>9:41</span>
+          <span class="flex gap-1 items-center"><span class="ms text-[16px]">signal_cellular_alt</span><span class="ms text-[16px]">wifi</span><span class="ms text-[18px]">battery_full</span></span>
+        </div>
+        <!-- PvpAppBar -->
+        <div class="shrink-0 h-[57px] flex items-center border-b border-[color:var(--darkSecondary)]" style="background:var(--darkPrimary)">
+          <span class="ms text-[24px] px-4">arrow_back</span>
+          <div class="min-w-0 pl-1">
+            <div class="text-[18px] font-bold leading-tight truncate">Aprobación de PVP</div>
+            <div class="text-[12.5px] font-medium text-[color:var(--n300)] leading-tight truncate">Recepción de mercancía</div>
+          </div>
+        </div>
+        <!-- Cuerpo -->
+        <div id="cuerpo" class="scroll relative"></div>
+
+        <!-- Bottom sheet del filtro -->
+        <div id="scrim" class="scrim absolute inset-0 bg-black/55 z-20" onclick="cerrarSheet()"></div>
+        <div id="sheet" class="sheet absolute left-0 right-0 bottom-0 z-30 rounded-t-[24px]" style="background:var(--darkSecondary)"></div>
+      </div>
+    </div>
+
+    <!-- NOTAS -->
+    <div class="flex-1 text-sm text-[color:var(--n300)] space-y-4 max-w-[560px]">
+      <section>
+        <h2 class="font-semibold text-white mb-1">Qué cambia</h2>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Arriba de la lista sale una fila con el buscador y, a su derecha, el icono del filtro. La fila se queda pegada arriba al bajar por la lista.</li>
+          <li>El buscador filtra mientras se escribe. Busca en el nombre del proveedor, la descripción y el número de factura, sin importar mayúsculas ni tildes. La «x» borra el texto.</li>
+          <li>El icono abre una hoja con «Todos» y los 6 grupos de estado, cada uno con su color y su cantidad (también los que están en 0). Tocar uno cierra la hoja y filtra. «Todos» quita el filtro.</li>
+          <li>Con un filtro puesto, el icono se ve verde con un punto.</li>
+          <li>Filtro y búsqueda se suman. Si no queda nada, un mensaje lo dice y un botón limpia los dos.</li>
+          <li>Al recargar la bandeja (refrescar, volver de una acción o cambiar de rol) el filtro y el texto se borran. Pruébalo tocando el otro rol.</li>
+        </ul>
+      </section>
+      <section>
+        <h2 class="font-semibold text-white mb-1">Lo que no cambia</h2>
+        <p>Barra superior, selector de rol, resumen, tarjetas de recepción, carga, error y bandeja vacía se copian tal como están hoy. El resumen sigue contando toda la bandeja, no solo lo filtrado.</p>
+      </section>
+      <section>
+        <h2 class="font-semibold text-white mb-1">Para el plan</h2>
+        <ul class="list-disc pl-5 space-y-1">
+          <li>Hoy toda la pantalla es una sola lista que se desplaza. Para que el buscador quede pegado arriba hay que cambiar esa lista por una con cabecera fija (rol y resumen se van con el desplazamiento, el buscador se queda).</li>
+          <li>La tarjeta no cambia: no muestra la descripción, aunque la búsqueda coincida en ella.</li>
+          <li>La marca no entra en la búsqueda. Si la marca debe contar, hay que sumarla a la decisión de búsqueda.</li>
+          <li>Las cantidades de la hoja cuentan toda la bandeja, sin tener en cuenta lo escrito en el buscador.</li>
+          <li>Una recepción cuyo estado no cae en ningún grupo solo aparece en «Todos».</li>
+          <li>El mensaje de error y el de bandeja vacía usan el componente de aviso que ya existe. El de «sin resultados» usa ese mismo componente, pero ese componente siempre pone el icono de recargar en el botón; hay que permitir otro icono o aceptar el de recargar.</li>
+          <li>Con la bandeja vacía, cargando o con error, la fila del buscador no se muestra.</li>
+          <li>Sobre el título «Recepciones», a la derecha, sale «3 de 8» solo cuando hay filtro o texto. Es un agregado pequeño para que se note que la lista está recortada.</li>
+        </ul>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- Tonos de PvpUi ---------- */
+const T = {
+  marca:  {base:'#A1FF0A', claro:'#A1FF0A'},
+  exito:  {base:'#03A85D', claro:'#81D5AE'},
+  alerta: {base:'#FFBA3A', claro:'#FFD17C'},
+  peligro:{base:'#FF3E38', claro:'#FF9E9B'},
+  info:   {base:'#2A8DF7', claro:'#AAD1FC'},
+  violeta:{base:'#9B77FF', claro:'#9B77FF'},
+  neutro: {base:'#697586', claro:'#E3E8EF'},
+};
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`;};
+
+/* Misma regla de PvpUi.tonoEstado: el grupo sale del texto del estado */
+function grupoEstado(nombre){
+  const e=(nombre||'').toLowerCase();
+  if(e.includes('costo')) return 'costo';
+  if(e.includes('rechaz')||e.includes('devuel')) return 'rechazada';
+  if(e.includes('aprobaci')||e.includes('espera')) return 'pendiente';
+  if(e.includes('aprob')&&e.includes('complet')) return 'completa';
+  if(e.includes('aprob')) return 'aprobada';
+  if(e.includes('borrador')||e.includes('gesti')) return 'gestion';
+  return null;
+}
+const GRUPOS=[
+  {id:'costo',     texto:'Costo pendiente',         tono:T.violeta},
+  {id:'rechazada', texto:'Rechazada o devuelta',    tono:T.peligro},
+  {id:'pendiente', texto:'Pendiente de aprobación', tono:T.info},
+  {id:'completa',  texto:'Aprobada completa',       tono:T.marca},
+  {id:'aprobada',  texto:'Aprobada',                tono:T.exito},
+  {id:'gestion',   texto:'En gestión o borrador',   tono:T.alerta},
+];
+const tonoEstado=n=>{const g=GRUPOS.find(x=>x.id===grupoEstado(n));return g?g.tono:T.neutro;};
+
+/* ---------- Bandeja de ejemplo ---------- */
+const BANDEJA=[
+  {factura:'FE-18452',prov:'Calzado Bucaramanga Moda S.A.S.',desc:'Tenis Nike Court Vision hombre',marca:'Nike',cat:'Calzado',coord:'Andrea Gómez',fin:'05/12/2026',estado:'Pendiente de aprobación',total:12,aprob:2,pend:0,porAprob:10,rech:0,dev:0,costo:0},
+  {factura:'FE-12345',prov:'Textiles del Valle S.A.S.',desc:'Jean slim fit dama tiro alto',marca:'Baguer Jeans',cat:'Ropa',coord:'Camilo Restrepo',fin:'09/12/2026',estado:'Costo pendiente',total:18,aprob:0,pend:0,porAprob:0,rech:0,dev:0,costo:18},
+  {factura:'FE-20981',prov:'Deportes Andinos Ltda.',desc:'Sudadera Nike Dri-FIT unisex',marca:'Nike',cat:'Ropa',coord:'Andrea Gómez',fin:'28/11/2026',estado:'Aprobada',total:20,aprob:16,pend:0,porAprob:0,rech:4,dev:0,costo:0},
+  {factura:'FE-33017',prov:'Comercializadora Paisa de Calzado S.A.S.',desc:'Botín en cuero dama caña media',marca:'Baguer',cat:'Calzado',coord:'Juliana Ríos',fin:'25/11/2026',estado:'Aprobada completa',total:24,aprob:24,pend:0,porAprob:0,rech:0,dev:0,costo:0},
+  {factura:'FE-27764',prov:'Confecciones El Rosal S.A.S.',desc:'Camisa oxford manga larga hombre',marca:'Baguer',cat:'Ropa',coord:'Camilo Restrepo',fin:'03/12/2026',estado:'Rechazada',total:9,aprob:0,pend:0,porAprob:0,rech:9,dev:0,costo:0},
+  {factura:'FE-14590',prov:'Importadora Pacífico S.A.S.',desc:'Sandalia plataforma dama',marca:'Baguer',cat:'Calzado',coord:'Juliana Ríos',fin:'30/11/2026',estado:'Aprobada',total:10,aprob:8,pend:0,porAprob:0,rech:0,dev:2,costo:0},
+  {factura:'FE-30122',prov:'Moda Urbana Medellín S.A.S.',desc:'Chaqueta rompevientos estampada',marca:'Baguer',cat:'Ropa',coord:'Andrea Gómez',fin:'10/12/2026',estado:'Pendiente de aprobación',total:15,aprob:3,pend:0,porAprob:12,rech:0,dev:0,costo:0},
+  {factura:'FE-19843',prov:'Textiles Pereira Ltda.',desc:'Pijama en algodón niña',marca:'Baguer Kids',cat:'Ropa',coord:'Juliana Ríos',fin:'02/12/2026',estado:'Devuelta',total:11,aprob:5,pend:0,porAprob:0,rech:0,dev:6,costo:0},
+];
+
+/* ---------- Estado de la pantalla ---------- */
+const S={vista:'lista',rol:'gerencia',filtro:null,q:'',sheet:false,vacia:false};
+
+const norm=s=>(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const coincide=(f,q)=>{if(!q.trim())return null;const n=norm(q.trim());
+  if(norm(f.prov).includes(n))return 'prov';
+  if(norm(f.factura).includes(n))return 'factura';
+  if(norm(f.desc).includes(n))return 'desc';
+  return false;};
+const facturas=()=>S.vacia?[]:BANDEJA;
+const visibles=()=>facturas().filter(f=>(!S.filtro||grupoEstado(f.estado)===S.filtro)&&coincide(f,S.q)!==false);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- Componentes calcados ---------- */
+function rolSelector(){
+  const ops=[['coordinador','Coordinador','edit_note'],['gerencia','Gerencia','verified']];
+  return `<div class="mx-4 mt-[14px] mb-1 p-1 rounded-2xl flex" style="background:var(--darkSecondary);border:1px solid rgba(255,255,255,.07)">
+    ${ops.map(([id,t,ic])=>{const a=S.rol===id;const c=a?'var(--darkPrimary)':'var(--n300)';
+      return `<button onclick="cambiarRol('${id}')" class="flex-1 flex items-center justify-center gap-1.5 py-[11px] rounded-xl transition-colors" style="background:${a?'var(--brand400)':'transparent'};color:${c}">
+        <span class="ms text-[18px]">${ic}</span><span class="text-[13.5px] ${a?'font-bold':'font-medium'} truncate">${t}</span></button>`}).join('')}
+  </div>`;
+}
+function resumen(){
+  const fs=facturas();
+  const ger=S.rol==='gerencia';
+  const porG=fs.reduce((t,f)=>t+(ger?f.porAprob:f.pend),0);
+  const apr=fs.reduce((t,f)=>t+f.aprob,0);
+  const cats=['Calzado','Ropa'];
+  const catTxt=[...new Set(fs.map(f=>f.cat))].join(' · ');
+  const tile=(v,e)=>`<div class="flex-1 rounded-xl px-3 pt-2.5 pb-3" style="background:rgba(13,27,42,.65);border:1px solid rgba(255,255,255,.06)">
+      <div class="text-[21px] font-bold tab-num leading-tight">${v}</div><div class="text-[12px] mt-0.5 truncate">${e}</div></div>`;
+  return `<div class="mx-4 mt-3 mb-[18px] p-4 rounded-2xl" style="background:var(--darkSecondary);border:1px solid rgba(255,255,255,.06)">
+    <div class="flex items-center"><div class="w-3"></div><div class="flex-1 min-w-0">
+      <div class="text-[13px] text-[color:var(--n300)]">${ger?'Gerencia de Operaciones':'Coordinador'}</div>
+      ${catTxt?`<div class="text-[13px] font-bold mt-0.5">${catTxt}</div>`:''}
+    </div></div>
+    <div class="flex flex-wrap gap-1.5 mt-2.5">${cats.map(c=>`<span class="px-2.5 py-1.5 rounded-full text-[11px] font-semibold" style="background:rgba(204,247,255,.1);border:.8px solid rgba(204,247,255,.45)">${c}</span>`).join('')}</div>
+    <div class="flex gap-2 mt-3.5">${tile(fs.length,'Facturas')}${tile(porG,ger?'Por aprobar':'Por gestionar')}${tile(apr,'Aprobadas')}</div>
+  </div>`;
+}
+function badge(nombre){const t=tonoEstado(nombre);
+  return `<span class="inline-flex items-center gap-1.5 pl-2 pr-2.5 py-1 rounded-full shrink-0" style="background:${rgba(t.base,.12)};border:1px solid ${rgba(t.base,.3)}">
+    <span class="w-[7px] h-[7px] rounded-full" style="background:${t.base}"></span><span class="text-[11.5px] font-bold truncate" style="color:${t.claro}">${esc(nombre)}</span></span>`;}
+function contador(et,v,t){if(!v)return'';return `<span class="px-2 py-[3px] rounded-lg text-[11.5px] font-medium" style="background:${rgba(t.base,.1)};color:${t.claro}"><b class="font-bold">${v}</b> ${et}</span>`;}
+function resaltar(txt){if(!S.q.trim())return esc(txt);const n=norm(S.q.trim());const i=norm(txt).indexOf(n);if(i<0)return esc(txt);
+  return esc(txt.slice(0,i))+`<mark class="rounded px-0.5" style="background:${rgba('#A1FF0A',.22)};color:var(--brand400)">${esc(txt.slice(i,i+n.length))}</mark>`+esc(txt.slice(i+n.length));}
+function tarjeta(f){
+  const ger=S.rol==='gerencia';
+  const accion=ger&&(f.porAprob>0||grupoEstado(f.estado)==='pendiente')?'Requiere tu aprobación':null;
+  const av=f.total?f.aprob/f.total:0;
+  const enDesc=coincide(f,S.q)==='desc';
+  const datos=[`${f.marca} · ${f.cat}`,...(ger?[f.coord]:[]),`Finaliza ${f.fin}`];
+  return `<div class="mx-4 mb-3 rounded-2xl overflow-hidden" style="background:var(--darkSecondary);border:1px solid ${accion?rgba('#FFBA3A',.3):'rgba(255,255,255,.06)'}"><div class="p-3.5">
+    ${accion?`<div class="flex items-center gap-2 px-2.5 py-[7px] rounded-[10px] mb-3" style="background:${rgba('#FFBA3A',.08)};border:1px solid ${rgba('#FFBA3A',.22)};color:var(--warning200)">
+      <span class="ms text-[16px]">touch_app</span><span class="flex-1 text-[12.5px] font-semibold">${accion}</span><span class="ms text-[18px]">chevron_right</span></div>`:''}
+    <div class="flex items-start">
+      <div class="w-[38px] h-[38px] rounded-[11px] flex items-center justify-center shrink-0" style="background:${rgba(accion?'#FFD17C':'#55A4F8',.12)};color:${accion?'#FFD17C':'#55A4F8'}"><span class="ms fill text-[20px]">receipt_long</span></div>
+      <div class="flex-1 min-w-0 ml-3">
+        <div class="text-[15px] font-bold leading-snug">Factura ${resaltar(f.factura)}</div>
+        <div class="text-[12.5px] text-[color:var(--n300)] truncate mt-0.5">${resaltar(f.prov)}</div>
+        <!-- La tarjeta no cambia (D11): no se muestra la descripcion. -->
+      </div>
+      <div class="ml-2 max-w-[150px] flex">${badge(f.estado)}</div>
+    </div>
+    <div class="h-[.6px] mt-3 mb-2.5" style="background:var(--n700)"></div>
+    <div class="flex flex-wrap gap-x-3.5 gap-y-1 text-[12.5px] text-[color:var(--n300)]">${datos.map(d=>`<span>${esc(d)}</span>`).join('')}</div>
+    <div class="flex mt-3.5 text-[12px]"><span class="flex-1 text-[color:var(--n400)]">${f.aprob} de ${f.total} referencias aprobadas</span><span class="font-bold text-[12.5px] text-[color:var(--brand400)]">${Math.round(av*100)}%</span></div>
+    <div class="h-1.5 rounded-md mt-1.5" style="background:var(--darkPrimary)"><div class="h-full rounded-md" style="width:${av*100}%;background:linear-gradient(90deg,var(--brand200),var(--brand400))"></div></div>
+    ${(f.costo+f.pend+f.porAprob+f.rech+f.dev)>0?`<div class="flex flex-wrap gap-1.5 mt-3">${contador('Costo pendiente',f.costo,T.violeta)}${contador('Pendientes',f.pend,T.alerta)}${contador('Por aprobar',f.porAprob,T.info)}${contador('Rechazadas',f.rech,T.peligro)}${contador('Devueltas',f.dev,T.peligro)}</div>`:''}
+  </div></div>`;
+}
+function feedback({icono,titulo,mensaje,accion,onAccion,tono=T.marca,iconoBoton='refresh'}){
+  return `<div class="flex flex-col items-center text-center p-8">
+    <div class="w-24 h-24 rounded-full flex items-center justify-center" style="background:${rgba(tono.base,.1)};color:${tono.base}"><span class="ms text-[42px]">${icono}</span></div>
+    <div class="text-[17px] font-bold mt-[18px]">${titulo}</div>
+    ${mensaje?`<div class="text-[13.5px] text-[color:var(--n300)] mt-2 leading-[1.4]">${mensaje}</div>`:''}
+    ${accion?`<button onclick="${onAccion}" class="mt-[22px] inline-flex items-center gap-2 px-[22px] py-3 rounded-[14px] font-bold text-[14px]" style="background:var(--brand400);color:var(--darkPrimary)"><span class="ms text-[20px]">${iconoBoton}</span>${accion}</button>`:''}
+  </div>`;
+}
+
+/* ---------- NUEVO: fila de búsqueda + filtro ---------- */
+function filaBusqueda(){
+  const activo=!!S.filtro;
+  return `<div class="sticky top-0 z-10 px-4 pt-1 pb-3" style="background:var(--darkPrimary)">
+    <div class="flex items-center gap-3">
+      <label class="flex-1 flex items-center h-12 rounded-xl px-3 focus-within:border-[color:var(--brand400)]" style="background:var(--darkSecondary);border:1px solid rgba(255,255,255,.08)">
+        <span class="ms text-[20px] text-[color:var(--n400)]">search</span>
+        <input id="buscador" value="${esc(S.q)}" oninput="buscar(this.value)" placeholder="Buscar proveedor, descripción o factura" class="flex-1 min-w-0 bg-transparent outline-none text-[14px] ml-2 text-white">
+        ${S.q?`<button onclick="buscar('');document.getElementById('buscador').focus()" class="ms text-[20px] text-[color:var(--n300)] pl-1" aria-label="Borrar búsqueda">close</button>`:''}
+      </label>
+      <button onclick="abrirSheet()" aria-label="Filtrar por estado" class="relative w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
+        style="background:${activo?rgba('#A1FF0A',.15):'var(--darkSecondary)'};border:${activo?'1.4px solid var(--brand400)':'1px solid rgba(255,255,255,.08)'};color:${activo?'var(--brand400)':'var(--white)'}">
+        <span class="ms text-[24px]">filter_list</span>
+        ${activo?`<span class="absolute top-[7px] right-[7px] w-2 h-2 rounded-full" style="background:var(--brand400);box-shadow:0 0 0 2px var(--darkPrimary)"></span>`:''}
+      </button>
+    </div>
+    ${activo?(()=>{const g=GRUPOS.find(x=>x.id===S.filtro);return `<div class="flex items-center gap-1.5 mt-2.5 text-[12.5px] text-[color:var(--n300)]">Mostrando:
+      <span class="inline-flex items-center gap-1.5 pl-2 pr-1 py-[3px] rounded-full" style="background:${rgba(g.tono.base,.22)};border:1.4px solid ${g.tono.base};color:${g.tono.claro}">
+      <span class="w-2 h-2 rounded-full" style="background:${g.tono.base}"></span><span class="font-bold">${g.texto}</span>
+      <button onclick="filtrar(null)" class="ms text-[16px]" aria-label="Quitar filtro">close</button></span></div>`})():''}
+  </div>`;
+}
+
+function hoja(){
+  const fs=facturas();
+  const cant=id=>id?fs.filter(f=>grupoEstado(f.estado)===id).length:fs.length;
+  const fila=(id,texto,tono)=>{const a=S.filtro===id;
+    return `<button onclick="filtrar(${id?`'${id}'`:'null'})" class="w-full flex items-center gap-3 px-3.5 h-[52px] rounded-[14px] mb-2 text-left"
+      style="background:${a?rgba(tono.base,.22):'var(--darkPrimary)'};border:${a?`1.4px solid ${tono.base}`:'1px solid rgba(255,255,255,.08)'}">
+      <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${tono.base}"></span>
+      <span class="flex-1 text-[14px] ${a?'font-bold':'font-medium'}" style="color:${a?tono.claro:'var(--n200)'}">${texto}</span>
+      <span class="px-[9px] py-0.5 rounded-[10px] text-[12px] font-extrabold tab-num" style="background:${a?tono.base:'rgba(255,255,255,.08)'};color:${a?'var(--darkPrimary)':(cant(id)?'var(--n200)':'var(--n500)')}">${cant(id)}</span>
+      <span class="ms text-[20px] w-5" style="color:${tono.claro}">${a?'check':''}</span>
+    </button>`};
+  return `<div class="px-5 pt-3 pb-6">
+    <div class="w-10 h-1 rounded mx-auto mb-[18px]" style="background:var(--n600)"></div>
+    <div class="flex items-center mb-[18px]">
+      <div class="w-[42px] h-[42px] rounded-[12.6px] flex items-center justify-center" style="background:${rgba('#A1FF0A',.12)};color:var(--brand400)"><span class="ms text-[22px]">filter_list</span></div>
+      <div class="ml-3"><div class="text-[17px] font-bold">Filtrar por estado</div><div class="text-[12.5px] text-[color:var(--n300)] mt-0.5">Elige un estado para ver solo esas recepciones.</div></div>
+    </div>
+    ${fila(null,'Todos',T.marca)}
+    ${GRUPOS.map(g=>fila(g.id,g.texto,g.tono)).join('')}
+  </div>`;
+}
+
+/* ---------- Pantalla ---------- */
+function render(){
+  const c=document.getElementById('cuerpo');
+  const st=c.scrollTop;
+  if(S.vista==='cargando'){
+    c.innerHTML=`<div class="h-full flex items-center justify-center"><div class="w-9 h-9 rounded-full border-4 spin" style="border-color:var(--brand400);border-right-color:transparent"></div></div>`;
+  } else if(S.vista==='error'){
+    c.innerHTML=`<div class="h-full flex items-center">${feedback({icono:'cloud_off',titulo:'No se pudo cargar la bandeja',mensaje:'No hay conexión con el servidor. Revisa tu internet e intenta de nuevo.',accion:'Reintentar',onAccion:'recargar()',tono:T.peligro})}</div>`;
+  } else {
+    const fs=facturas();
+    let html=rolSelector()+resumen();
+    if(!fs.length){
+      html+=`<div class="pt-12">${feedback({icono:'task_alt',titulo:'Sin recepciones pendientes',mensaje:'Cuando llegue una recepción para gestionar aparecerá aquí.'})}</div>`;
+    } else {
+      const v=visibles();
+      const recortada=S.filtro||S.q.trim();
+      html+=filaBusqueda();
+      html+=`<div class="flex items-baseline px-5 pb-2.5"><span class="flex-1 text-[15px] font-bold tracking-[.1px]">Recepciones</span>${recortada?`<span class="text-[12px] text-[color:var(--n400)] tab-num">${v.length} de ${fs.length}</span>`:''}</div>`;
+      if(v.length){ html+=v.map(tarjeta).join(''); }
+      else {
+        const g=GRUPOS.find(x=>x.id===S.filtro);
+        let msg;
+        if(S.q.trim()&&g) msg=`No hay recepciones en «${g.texto}» que coincidan con «${esc(S.q.trim())}».`;
+        else if(S.q.trim()) msg=`Ninguna recepción coincide con «${esc(S.q.trim())}».`;
+        else msg=`No hay recepciones en «${g.texto}».`;
+        html+=feedback({icono:'search_off',titulo:'Sin resultados',mensaje:msg,accion:'Limpiar búsqueda y filtro',onAccion:'limpiar()',tono:T.neutro,iconoBoton:'filter_alt_off'});
+      }
+      html+='<div class="h-6"></div>';
+    }
+    c.innerHTML=html;
+    c.scrollTop=st;
+  }
+  document.getElementById('sheet').innerHTML=hoja();
+  document.getElementById('sheet').classList.toggle('open',S.sheet);
+  document.getElementById('scrim').classList.toggle('open',S.sheet);
+}
+
+/* ---------- Acciones ---------- */
+function buscar(v){S.q=v;const pos=document.getElementById('buscador')?.selectionStart;render();const i=document.getElementById('buscador');if(i){i.focus();i.setSelectionRange(pos,pos);} marcarTab(null);}
+function abrirSheet(){S.sheet=true;render();marcarTab(null);}
+function cerrarSheet(){S.sheet=false;render();}
+function filtrar(id){S.filtro=id;S.sheet=false;render();marcarTab(null);}
+function limpiar(){S.filtro=null;S.q='';render();marcarTab(null);}
+function recargar(){S.vista='cargando';S.filtro=null;S.q='';S.sheet=false;render();setTimeout(()=>{S.vista='lista';render();},800);}
+function cambiarRol(r){if(S.rol===r)return;S.rol=r;recargar();marcarTab(null);}
+
+/* ---------- Pestañas de estados ---------- */
+const ESTADOS=[
+  ['1. Lista sin filtro','Lista completa, sin filtro ni búsqueda',{vista:'lista',filtro:null,q:'',sheet:false,vacia:false}],
+  ['2. Hoja de estados','Hoja de estados abierta',{vista:'lista',filtro:null,q:'',sheet:true,vacia:false}],
+  ['3. Filtro «Aprobada»','Filtro «Aprobada» puesto: el icono se marca',{vista:'lista',filtro:'aprobada',q:'',sheet:false,vacia:false}],
+  ['4. Filtro + «nike»','Filtro «Aprobada» y búsqueda «nike» a la vez',{vista:'lista',filtro:'aprobada',q:'nike',sheet:false,vacia:false}],
+  ['5. Sin resultados','Filtro y búsqueda sin coincidencias',{vista:'lista',filtro:'aprobada',q:'botín',sheet:false,vacia:false}],
+  ['6. Cargando','Cargando la bandeja',{vista:'cargando',filtro:null,q:'',sheet:false,vacia:false}],
+  ['7. Error al cargar','No se pudo cargar la bandeja',{vista:'error',filtro:null,q:'',sheet:false,vacia:false}],
+  ['8. Bandeja vacía','Bandeja sin recepciones',{vista:'lista',filtro:null,q:'',sheet:false,vacia:true}],
+];
+let tabActual=0;
+function pintarTabs(){
+  document.getElementById('tabs').innerHTML=ESTADOS.map(([t],i)=>`<button onclick="irA(${i})" class="px-3 py-1.5 rounded-full text-[13px] ${i===tabActual?'tab-on':'bg-[#1B2B3A] text-[#CDD5DF]'}">${t}</button>`).join('');
+  document.getElementById('tituloEstado').textContent=tabActual===null?'Explorando: estado libre':ESTADOS[tabActual][1];
+}
+function marcarTab(i){tabActual=i;pintarTabs();}
+function irA(i){Object.assign(S,ESTADOS[i][2]);document.getElementById('cuerpo').scrollTop=0;render();marcarTab(i);
+}
+render();pintarTabs();
+</script>
+</body>
+</html>
