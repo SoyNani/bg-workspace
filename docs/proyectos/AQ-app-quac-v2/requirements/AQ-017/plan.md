@@ -182,7 +182,7 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   - El resto: genérico.
 - Mientras se envía, el back queda bloqueado.
 - **Pendiente de backend:** `nit_comercio` de POR CUOTAS. `nitPqrPorCuotasProvider` vale `null`, así que hoy la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio. Cuando backend entregue el NIT, solo cambia ese provider.
-- «Conservar mi cupo» queda por definir.
+- «Conservar mi cupo» (2026-12-01): botón de texto debajo de «Continuar», en el mismo pie fijo. No llama a ningún servicio. Muestra «Conservas tu cupo» («No cancelamos nada. Tu cupo con Por Cuotas sigue activo y tu estado de cuenta llega a tu correo.»), con el tono nuevo `neutro` de `QuacTarjetaResultado` (candado sobre lavanda), y «Entendido» vuelve a la lista de comercios. Es la vista «conserva» de la presentación.
 - Tests: `cancelacion_cupo_api_test.dart`, `cancelacion_cupo_test.dart` y `preguntas_cancelacion_screen_test.dart`. En verde: 538 tests (certificados, paz_y_salvo, cupo, shared, core). `analyze` limpio.
 
 ---
