@@ -18,7 +18,7 @@ Hecho:
 Bloqueo: acceso a datos caído. Hay que habilitar el acceso de lectura a `pruebasbd` (OPS-MH-001-0) para leer la tabla de tipos, la de asignaciones y los procedimientos `APP_MallaHoraria_*`.
 
 Pendiente inmediato:
-- Retrabajo del front de T1 por D25 (rediseño del modal: resumen de horas fijo arriba, Información, Tipo y Semana en lista), D23 (Especial y Festivos en una fila, Diciembre en tarjeta) y D24 (tarjeta solo del 1 de nov al 3 de ene, criterio 11). Mockup ya ajustado.
+- Retrabajo del front de T1 por D25 (rediseño del modal: Información, Tipo, resumen de horas que se pega arriba al hacer scroll, Semana en lista), D23 (Especial y Festivos en una fila, Diciembre en tarjeta) y D24 (tarjeta solo del 1 de nov al 3 de ene, criterio 11). Mockup ya ajustado.
 - Crear `worktrees/MH-001/flutter/ConnectionAPI` desde `origin/dev` y escribir la parte back y SQL de T1 → T2 ∥ T3 ∥ T4 según el plan (`migracion.sql`, DTO, entidades, procedimientos). Ninguna task tiene `[x]` hasta que esté su back.
 - Pendientes de verificación:
   - R6: las 4 pantallas en dispositivo contra el mockup. Hay que revisar si «Pendientes por compensar» se parte en varias líneas en teléfonos angostos.
