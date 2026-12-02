@@ -159,5 +159,5 @@ La parte visual (R6) no la verificó el auditor y pasa a `/qa` con la lista de p
 
 1. PQR duplicada por el back tras el éxito o por un 2xx mal formado (los dos P2 recomendados).
 2. T4 sigue según el nombre del comercio, no según el dato de backend (spec §8 punto 7).
-3. `TokenCrmBaguer` queda compilado en el APK (deuda D4 ya aceptada).
+3. ~~`TokenCrmBaguer` queda compilado en el APK.~~ Resuelto el 2026-12-02: se retiraron el header y la variable `TOKEN_CRM_BAGUER`.
 4. Con `/v2/pqr`, la PQR se radica sin las validaciones de `CancelacionCupo` (cupo activo, sin saldo, sin cesión a TUAVAL). Es una decisión de la arquitecta del 2026-12-01; falta confirmarla con backend.

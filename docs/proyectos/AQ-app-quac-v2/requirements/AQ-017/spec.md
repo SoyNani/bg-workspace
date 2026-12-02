@@ -56,7 +56,7 @@ La solución agrega en el menú Más la opción «Certificados y paz y salvo». 
 | D1 | Flujo 1: «Certificados y paz y salvo» → lista de comercios → solicitud en cada comercio | Dos pantallas nuevas (lista y detalle) y sus estados |
 | D2 | El código va en `quac/app-quac-v2`; los documentos en este workspace | — |
 | D3 | Los requisitos salen del PDF y los contratos de `README.MD` y `Documentacion servicios apibaguer.md` | Ningún valor de estado ni texto que no esté en esas fuentes |
-| D4 | La app consume el proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` con los headers `TokenCrmBaguer` y `Authorization: Bearer` de la sesión; backend toma el NIT del Bearer (contrato cambiado el 2026-11-27, T5) | Valor del token en la configuración de entorno, nunca en el repo; cliente HTTP propio del feature, para que un 401 no cierre la sesión |
+| D4 | La app consume el proxy de api-quac-v2 `/v2/crmbaguer/CertificadosCartera` con el header `Authorization: Bearer` de la sesión (el header `TokenCrmBaguer` se retiró el 2026-12-02: ya no se usa); backend toma el NIT del Bearer (contrato cambiado el 2026-11-27, T5) | Valor del token en la configuración de entorno, nunca en el repo; cliente HTTP propio del feature, para que un 401 no cierre la sesión |
 | D5 | Se lista lo que devuelve `Empresas`, y en la interfaz se llaman «comercios» | Fila: ícono sobre un círculo claro y nombre, nada más |
 | D6 | El detalle muestra las obligaciones y el botón «Solicitar certificado»; el documento lo decide el sistema | La app no interpreta `tipoDocumento` ni `documento` para decidir |
 | D7 | ~~La cancelación de cupo de POR CUOTAS va en un REQ aparte~~ Cambiada 2026-11-30/12-01 por la arquitecta: el cliente de POR CUOTAS pide el paz y salvo desde la confirmación; ve «Antes de cancelar tu cupo», responde las preguntas y la app radica una PQR por `POST /v2/pqr` (contrato «Documentacion servicio registrar PQR.md») | Se consumen `AntesDeCancelar`, `PreguntasCancelacion` y `/v2/pqr` (`nit_comercio` = `nitEmpresa` de `Empresas`, descripción «encabezado + pregunta: respuesta»); no `CancelacionCupo`. El bloque sale por el nombre del comercio hasta que llegue el dato de §8 punto 7 (T4) |
@@ -66,7 +66,7 @@ La solución agrega en el menú Más la opción «Certificados y paz y salvo». 
 
 ## 6. Contratos
 
-Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBaguer` y `Accept: application/json`. Éxito: `{status: "success", data}`. El `nit` es el documento del cliente en sesión, solo dígitos.
+Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Headers `Authorization: Bearer` de la sesión y `Accept: application/json` (sin `TokenCrmBaguer` desde el 2026-12-02). Éxito: `{status: "success", data}`. El `nit` es el documento del cliente en sesión, solo dígitos.
 
 | Qué | Repo | Cambio |
 |---|---|---|
@@ -77,7 +77,7 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 | `POST {API_QUAC_V2}/api/v2/pqr` con `TokenAPP` + Bearer, cuerpo `{nit_comercio, descripcion}` → `{n_ticket, uuid}`; 401, 422, 429 (escenario 802), 502 (escenario 900) | api-quac-v2 (existe desde 2026-12-01 en pruebas) | se consume (D7) |
 | Errores: 400 con el cuerpo del CRM (texto), 401 por token inválido o sin sesión, 404 por ruta inexistente, 502 si el CRM no responde | api-quac-v2 (existe) | la app los mapea a los estados de §3 |
 | Validación de que el `nit` sea el del cliente en sesión | api-quac-v2 | modificado: en curso por backend (D4) |
-| Variable de entorno del token CRM en la configuración de la app | app-quac-v2 | nueva, con un valor vacío en la plantilla de ejemplo |
+| ~~Variable de entorno del token CRM en la configuración de la app~~ | app-quac-v2 | retirada el 2026-12-02 (`TOKEN_CRM_BAGUER` ya no se usa) |
 | Clave de pantalla nativa nueva en el catálogo del menú | app-quac-v2 | nueva |
 | Ítem «Certificados y paz y salvo» `tipo: native` con la clave nueva en el menú Más | get-web | nuevo (fuera de este workspace) |
 
@@ -86,7 +86,7 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
 **Linaje:** `feature/AQ-017-certificados` nace de `develop` (= `origin/develop` `be2e418`), que ya contiene AQ-007.6 y el resto del tren mobile. Tren: —.
 **SQL / DDL:** sin SQL.
 **Pre-requisitos operativos:**
-- OPS-AQ-017-1: el valor de `TokenCrmBaguer` de cada ambiente queda en `env.json` del build, fuera del repo. Se rota el de pruebas, porque se compartió en un chat.
+- ~~OPS-AQ-017-1: el valor de `TokenCrmBaguer` de cada ambiente queda en `env.json`.~~ Ya no aplica: el token se retiró el 2026-12-02. Igual conviene rotar o dar de baja el valor de pruebas, porque se compartió en un chat.
 - OPS-AQ-017-2: backend despliega en producción las rutas sin NIT que lo toman del Bearer (D4, T5) antes de publicar la app.
 - OPS-AQ-017-3: get-web publica el ítem del menú con la clave nueva, después de que la versión de la app esté en tiendas.
 
@@ -105,7 +105,7 @@ Base: `{API_QUAC_V2}/api/v2/crmbaguer/CertificadosCartera`. Header `TokenCrmBagu
   6. Cómo distinguir «ya hay una solicitud en curso» de otros 400, y su texto.
   7. Qué dato identifica a POR CUOTAS con cupo activo y sin saldo (criterio 11).
   8. Cómo se relaciona el código `empresa` con el comercio del PDF para la línea de atención del criterio 10 (hoy solo por `nombre`).
-- **Deuda documentada:** el token estático queda compilado en la app hasta que backend cambie la autenticación (D4).
+- ~~**Deuda documentada:** el token estático queda compilado en la app.~~ Resuelta el 2026-12-02: la app ya no lleva `TokenCrmBaguer`.
 
 ## 9. Estado
 
