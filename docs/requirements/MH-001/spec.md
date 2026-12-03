@@ -7,7 +7,7 @@
 
 ## 1. Resumen
 
-En diciembre, los jefes necesitan programar semanas de 7 días con más horas de las que hoy permite la malla horaria. Hoy un tipo de horario exige al menos un día de descanso, y por encima de la jornada más las horas extras queda sujeto a aprobación (`api/malla-horaria/parametros`; con jornada 42 y extras 12, el tope es 54 h). Además, la empresa no tiene cómo saber después qué empleados trabajaron horas de más que deben compensarse en enero o liquidarse.
+En diciembre, los jefes necesitan programar semanas de 7 días con más horas de las que hoy permite la malla horaria. Hoy un tipo de horario exige al menos un día de descanso y se rechaza si pasa del tope semanal, que es la jornada más las horas extras (`api/malla-horaria/parametros`; con jornada 42 y extras 12, el tope es 54 h). Además, la empresa no tiene cómo saber después qué empleados trabajaron horas de más que deben compensarse en enero o liquidarse.
 
 La solución es un tipo de horario con la opción «Horario de temporada». Este tipo no tiene días de descanso y su tope es jornada + extras + las horas adicionales de temporada, que junto con las fechas de la temporada vienen de los parámetros del API. Las horas que pasan del tope normal no se muestran como extras, sino como horas por compensar, con un chip propio. El back (otro equipo, D26) guarda la bandera, devuelve las horas por compensar en los tipos y las asignaciones, y rechaza asignar el tipo fuera de las fechas; de ahí saldrá el informe. Este REQ es la parte de la app. El informe y el cierre del compensatorio quedan para después (D10, D13).
 
@@ -29,7 +29,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42, HorasExtraSemana 12 y temporada d
 2. Dado un tipo de temporada de 60 h, cuando se guarda, entonces el request lleva `esTemporada: true`, queda pendiente de aprobación y muestra 12 h extras y «Temporada · 6 h por compensar».
 3. Dado un tipo de temporada de 63 h, cuando se intenta guardar, entonces la app lo rechaza por pasar el tope de 62 h. Con 41 h, lo rechaza por no llegar a la jornada.
 4. Dado un tipo de temporada de 50 h, cuando se guarda, entonces va a aprobación con 8 h extras y «Temporada · 0 h por compensar».
-5. Dado un tipo sin la opción, cuando se programan 60 h, entonces se comporta como hoy en `dev`: pasa de jornada + extras (54 h), así que va al flujo de aprobación con el aviso actual, y el request no lleva `esTemporada`.
+5. Dado un tipo sin la opción, cuando se programan 60 h, entonces se rechaza como hoy (tope 54 h) y el tipo no se crea.
 6. Dado un tipo de temporada, cuando el Jefe Superior o el Jefe de Área lo ven en Aprobaciones o en Consultar tipos, entonces ven el chip cerrado con las `horasCompensar` del API y, al tocarlo, la explicación.
 7. Dada una asignación de un tipo de temporada en la semana 3–9 de enero de 2027, cuando el API la rechaza, entonces la app muestra el mensaje del API y la asignación no queda guardada.
 8. Dada una malla con dos empleados, uno con tipo de temporada de 60 h y otro con tipo normal, cuando el Jefe Inmediato toca «Aprobar Malla», entonces el aviso nombra solo al primero con 6 h por compensar.
