@@ -16,7 +16,7 @@ Pasa a `/qa` (NO VERIFICADO):
 - Todo lo que depende del back de temporada en `connectionapi-dev` (OPS-MH-001-2): criterios 2, 6, 7, 10 y 11.
 
 Para cerrar con el equipo de back (OPS-MH-001-3):
-- Nombres de los campos de `parametros` (la app lee `FechaDesdeTemporada`, `FechaHastaTemporada`, `HorasAdicionalesTemporada`) y formato de fecha (la app acepta ISO, aaaammdd y dd/mm/aaaa: si el back manda mm/dd/aaaa, la ventana queda mal sin error).
+- ~~Nombres de los campos de `parametros`~~ confirmados el 2026-12-03 con la respuesta de producción: `TemporadaMallaDesde` y `TemporadaMallaHasta` (fecha yyyy-MM-dd en `valor`, `contenido` null) y `HorasAdicionalesTemporada`. Temporada configurada: 29 nov 2026 a 2 ene 2027, 8 h.
 - Formato de `validar-duplicado` (día 1 = domingo, `HH:mm`) y si responde 0 para tipos normales.
 - Forma del mensaje de rechazo de `asignacionesV2` (la app acepta JSON o texto plano).
 - El `horasExtra` del payload de aprobar un tipo de temporada (extras sin horas por compensar).
