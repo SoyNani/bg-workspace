@@ -54,7 +54,7 @@
 **Contrato:** spec §6. Ventana: `domingo(semana de desde) ≤ hoy ≤ hasta`. Tope = jornada + extras + adicionales; por compensar = `min(adicionales, max(0, programadas − jornada − extras))`. `validar-duplicado` body: `{ "bodega": 1, "dias": [...], "esTemporada": true }` → id > 0 = duplicado.
 **Costura de prueba:** `test/presentation/rh/malla_horaria/schedule_type_test.dart` (ajustar): 60 h → 12 extras y 6 por compensar; 63 h y 41 h rechazados; con 10 horas adicionales el tope es 64; ventana 28 nov ✗, 29 nov ✓, 3 ene ✓, 4 ene ✗; sin datos de temporada ✗. Test del request: sin la opción no lleva `esTemporada`.
 **Verificación:** `flutter test test/presentation/rh/malla_horaria/`; contra `connectionapi-dev` cuando el back esté: `parametros?incluirTemporada=true` y crear un tipo de 60 h con `esTemporada`.
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `3d303ccb` (malla 93/93; revisión de estándares y spec sin P0; corregidos: un solo punto de lectura de horas adicionales, tipo de temporada existente sin parámetros no tiene tope superior, fechas sin desfase por zona horaria). Nombres de campos de `parametros` y formato de `validar-duplicado` (día 1 = domingo, `HH:mm`) POR CONFIRMAR (OPS-MH-001-3). Decisiones: la tarjeta sigue visible al editar un tipo que ya es de temporada; `validar-duplicado` también para tipos normales. Pendiente: verificación contra `connectionapi-dev` (OPS-MH-001-2).
 
 ### Task 2: Rediseño del modal de creación
 **Repo:** `flutter/MobileBaguer`
@@ -67,7 +67,7 @@
 **Contrato:** mockup, pestaña 1, diseño «Nuevo» (D25). Lo que el mockup no cambia (motivo y vigencia de Especial, horas de entrada/salida/almuerzo, festivos con 2 descansos, aviso de error al guardar) se conserva.
 **Costura de prueba:** `test/presentation/rh/malla_horaria/weekly_schedule_dialog_december_test.dart` (renombrar a temporada): la tarjeta aparece solo dentro de la ventana; al marcarla se apagan Especial y Festivos y el descanso queda deshabilitado; abrir un día muestra «Copiar el miércoles a los demás días»; el botón muestra el total.
 **Verificación:** `flutter test`; pantalla en dispositivo contra el mockup (R6), también un tipo normal y uno especial.
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `442e04b1` (malla 118/118; revisiones sin P0; corregidos: guardado sin temporizador, el botón queda deshabilitado hasta que el bloc responde y no se guarda dos veces; encabezado, resumen y semana extraídos a widgets; `TextStyle(` del diálogo de 69 a 29). Decisiones: «Modificar tipo de horario» y «Guardar cambios · N h» al modificar (`esModificacion`); se conserva el diálogo «Confirmar y Crear» de dev; un tipo normal por encima de jornada + extras sigue yendo a aprobación (criterio 5 corregido en la spec). Pendiente: pantalla en dispositivo contra el mockup (R6).
 
 ### Task 3: Chip de temporada en aprobación y consulta de tipos
 **Repo:** `flutter/MobileBaguer`
@@ -79,7 +79,7 @@
 **Contrato:** `GET bodegas/{bodega}/tipos-horario` con `"esTemporada": true, "horasCompensar": 6` por tipo (spec §6).
 **Costura de prueba:** `test/presentation/rh/malla_horaria/approval_card_test.dart` (ajustar): tipo de temporada con `horasCompensar: 6` pinta el chip con 6 h y extras 12; tipo normal sin chip; sin `horasCompensar`, el cálculo local.
 **Verificación:** `flutter test`; `GET` de tipos contra `connectionapi-dev` cuando el back esté; pantalla vista como JS y JA (pestaña 2 del mockup).
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `a9e22839` (junto con T5, porque T3 renombra `HorasTipoHorario.pendientes` → `horasCompensar`, que usa el diálogo de T5; malla 129/129; revisiones sin P0 ni P1). `horasCompensar` distingue 0 del API de ausente; sin dato se calcula con la regla de T1. Rótulo «Horas por compensar» en el detalle; «Por compensar» solo en el resumen semanal de 4 columnas por espacio. Pendiente: `GET` de tipos contra `connectionapi-dev` (OPS-MH-001-2) y pantalla en dispositivo (R6).
 
 ### Task 4: Asignación con el motivo del rechazo del API
 **Repo:** `flutter/MobileBaguer`
@@ -92,7 +92,7 @@
 **Contrato:** spec §6. Forma del mensaje de rechazo POR CONFIRMAR: se lee de los campos de mensaje que ya usa la app en sus errores del API; si no viene, un texto genérico.
 **Costura de prueba:** test del repositorio o del bloc con respuesta de error simulada: el mensaje del API llega a la pantalla; respuesta OK sin cambios.
 **Verificación:** `flutter test`; contra `connectionapi-dev` cuando el back esté: asignar un tipo de temporada en la semana 3–9 de enero → se ve el mensaje del API (criterio 7).
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `7f873fc6` (malla 100/100; revisión de estándares con 2 P0 corregidos: vencer la espera o un estado inesperado ya no se toman como guardado). Decisión: «Asignar Malla» solo aprueba si el guardado se confirmó; cualquier fallo (rechazo, red, espera de 30 s vencida) avisa, recarga las asignaciones del servidor y no aprueba. El mensaje del API se muestra tal cual; HTML o 5xx sin mensaje → «No se pudo guardar la asignación.». Sin `success:false` (el controller responde 204). Se conserva `schedule_type_dropdown_items.dart` sin la regla de semanas para no sumar `TextStyle(`. Pendiente: criterio 7 contra `connectionapi-dev` (OPS-MH-001-2) y forma del mensaje (OPS-MH-001-3).
 
 ### Task 5: Malla del Jefe Inmediato: chip y aviso de temporada
 **Repo:** `flutter/MobileBaguer`
@@ -104,7 +104,7 @@
 **Contrato:** `GET bodegas/{bodega}/asignaciones` con `esTemporada` y `horasCompensar` por asignación (spec §6). `aprobar-mallaV2` sin cambios.
 **Costura de prueba:** `test/presentation/rh/malla_horaria/approve_malla_dialog_test.dart` (ajustar): con un empleado de temporada (6 h) y uno normal, el aviso nombra solo al primero y ningún texto dice «quedan marcados»; el chip solo en su fila.
 **Verificación:** `flutter test`; pantalla vista según la pestaña 4 del mockup.
-- [ ] Hecha · evidencia:
+- [x] Hecha · evidencia: `a9e22839` (malla 129/129; revisiones sin P0 ni P1). Aviso «Horario de temporada» con «Estos empleados tienen horario de temporada:» y la lista «Nombre · N h por compensar»; sin «marcado», «Pendiente por compensatorio», «diciembre» ni «quedan registradas» (test sobre aviso, éxito, error y chip). Sin empleados de temporada, «Asignar Malla» sigue como en dev. Reglas de T4 intactas. Pendiente: pantalla en dispositivo contra la pestaña 4 (R6).
 
 ---
 
