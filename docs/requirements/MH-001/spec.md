@@ -72,6 +72,7 @@ Parámetros de ejemplo: HorasJornadaSemana 42, HorasExtraSemana 12 y temporada d
 | D23 | Especial y Festivos en una fila; Horario de diciembre en tarjeta propia debajo. Revisa la forma de D12 y la pestaña 1 del mockup. | Tres switches en columna ocupan demasiado. |
 | D24 | La tarjeta de diciembre solo aparece del 1 de noviembre al 3 de enero. Los tipos ya creados siguen como hoy. Revisa la parte de D8 de «cualquier fecha». | En enero el tipo queda desactivado. |
 | D25 | Rediseño del modal de creación: Información, Tipo, resumen de horas y Semana (días en lista desplegable); el resumen se queda pegado arriba al hacer scroll. Revisa la pestaña 1 de D21. | La información estaba muy junta y el total debe verse mientras se configura. |
+| D34 | Hoja sin subtítulo de jornada y extras, títulos de sección en blanco, botón «Crear tipo» sin horas. Precisa D25. | El total ya se ve en el resumen pegado. |
 | D26 | El back y el SQL los hace otro equipo; MH-001 queda solo en `MobileBaguer`. Revisa D2, D3, D9 y D13. | Sin `migracion.sql`, sin cambios en `ConnectionAPI`. La app usa el contrato de §6. |
 | D27 | Nombre en la app: «Horario de temporada», chip «Temporada · N h por compensar», bandera `esTemporada`. | Renombrar la bandera y los textos de «diciembre». |
 | D28 | Fechas y horas adicionales salen de `parametros?incluirTemporada=true`. Revisa el «+ 8» fijo de D4 y D7. | Sin constante 8: tope y horas por compensar con las horas adicionales del API. |

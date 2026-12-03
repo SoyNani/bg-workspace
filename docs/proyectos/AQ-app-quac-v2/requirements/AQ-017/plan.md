@@ -182,6 +182,10 @@ T2 y T3 no se paralelizan: T3 vive en la pantalla de detalle que crea T2.
   - El resto: genérico.
 - Mientras se envía, el back queda bloqueado.
 - ~~Pendiente de backend: `nit_comercio` de POR CUOTAS.~~ Resuelto el 2026-12-01: `Empresas` ahora trae `nitEmpresa` por comercio (número). `ComercioCertificado.nitEmpresa` lo guarda como solo dígitos (`null` si no llega o no es entero positivo). `nitComercioProvider(empresa)` lo toma de la lista de comercios, que sigue viva en la pila de pantallas, así que no hace otra consulta. Si el comercio no trae NIT, la radicación muestra «Aún no podemos radicar tu solicitud…» sin llamar al servicio.
+- **2026-12-03, pendiente de backend: bloqueo de una segunda solicitud de cancelación de cupo.** Requerimiento entregado a backend en `requerimiento-backend-bloqueo-pqr-cancelacion.md`.
+  - La validación va en dos puntos: `AntesDeCancelar` devuelve `solicitudVigente` (200, es un estado) y `/v2/pqr` responde 409 con `mensaje`, `numero` y `fecha`.
+  - Backend define la regla (vigencia y cómo identificar la PQR); la app solo muestra el mensaje, el número y la fecha, con «Entendido» hacia la lista de comercios.
+  - Sin código hasta que backend confirme el contrato (preguntas de §8 del requerimiento). Será la task T6.
 - **Revertido el mismo 2026-12-01 por decisión de la arquitecta: la solicitud vuelve a `POST /v2/pqr`** (documento «Documentacion servicio registrar PQR.md»), con `nit_comercio` tomado de `nitEmpresa` y la `descripcion` armada.
   - En pruebas `/v2/pqr` sigue respondiendo 404: falla hasta que backend publique la ruta.
   - Se conserva el ajuste de errores: un 409 de los servicios del CRM se trata como el 400 y muestra su texto. Por ejemplo, `CancelacionCupo` respondía «El cliente no cumple las condiciones…».

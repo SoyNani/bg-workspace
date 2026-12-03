@@ -60,7 +60,7 @@
 **Repo:** `flutter/MobileBaguer`
 **Bloqueada por:** T1
 **Ejecutor:** opus · reestructura de un widget grande sin romper el flujo
-**Qué entrega:** El modal «Tipo de horario» se ve como el diseño «Nuevo» de la pestaña 1 del mockup: hoja a todo el ancho, secciones Información, Tipo (Especial y Festivos lado a lado, tarjeta «Horario de temporada» debajo), resumen de horas que se pega arriba al hacer scroll y Semana con los 7 días en lista desplegable y «Copiar el {día} a los demás días» dentro del día abierto. El botón principal dice «Crear tipo · N h».
+**Qué entrega:** El modal «Tipo de horario» se ve como el diseño «Nuevo» de la pestaña 1 del mockup: hoja a todo el ancho, secciones Información, Tipo (Especial y Festivos lado a lado, tarjeta «Horario de temporada» debajo), resumen de horas que se pega arriba al hacer scroll y Semana con los 7 días en lista desplegable y «Copiar el {día} a los demás días» dentro del día abierto. El botón principal dice «Crear tipo» (D34).
 **Files:**
 - Modify: `lib/presentation/modules/rh/malla_horaria/widgets/weekly_schedule_dialog.dart` — estructura nueva; las reglas y el guardado no cambian.
 - Modify: `widgets/schedule_type_hours_summary.dart` si el resumen se reutiliza en la sección pegada.
