@@ -1,71 +1,78 @@
 # Ficha de Requerimiento: MH-001
 
-**Título:** Malla horaria: crear un tipo de horario de diciembre sin día de descanso y marcar a los empleados con horas pendientes por compensar
-**Fecha:** 2026-11-30
+**Título:** Malla horaria: crear un tipo de horario de temporada sin día de descanso y mostrar las horas por compensar aparte de las extras
+**Fecha:** 2026-11-30 (revisada 2026-12-03)
 **Solicitado por:** Laura Lopez
 **Estado:** Pendiente
 
 ## Descripción del Requisito
 
-En diciembre se necesitan semanas de 7 días con más horas de las que hoy permite la malla horaria, y saber después quién trabajó horas de más para compensarlas en enero o liquidarlas. Se crea un tipo de horario con la casilla «Horario de diciembre»: sin descanso, con tope de jornada + extras + 8 h, y las horas de más se muestran como pendientes por compensar, no como extras. Al aprobar la malla y bajarla al CRM, el empleado queda marcado «Pendiente por compensatorio».
+En diciembre se necesitan semanas de 7 días con más horas de las que hoy permite la malla horaria, y saber después quién trabajó horas de más para compensarlas en enero o liquidarlas. En la app se crea un tipo con la opción «Horario de temporada»: sin descanso, con tope de jornada + extras + las horas adicionales que configura el back, y las horas de más se muestran como horas por compensar, no como extras. El modal de creación se rediseña. El back (otro equipo) guarda la bandera `esTemporada`, devuelve `horasCompensar` y rechaza asignar fuera de las fechas de temporada.
 
 ## Tarjeta principal en el tracker
 
-**Título:** MH-001 — Malla horaria: crear un tipo de horario de diciembre sin día de descanso y marcar a los empleados con horas pendientes por compensar
+**Título:** MH-001 — Malla horaria: crear un tipo de horario de temporada sin día de descanso y mostrar las horas por compensar aparte de las extras
 **Descripción:** Copiar contenido de `spec.md`
 
 ## Subtareas
 
-### Subtarea 1: Crear tipo de horario de diciembre
+### Subtarea 1: Tipo de temporada: bandera, parámetros, reglas y duplicados
 
-**Descripción:** El Jefe Inmediato marca «Horario de diciembre» al crear un tipo: se apagan Horario especial y Festivos, los 7 días quedan laborales y el total se acepta entre la jornada y jornada + extras + 8. El tipo queda guardado con su bandera y pendiente de aprobación, y el formulario muestra el chip «Diciembre · N h pendientes».
+**Descripción:** La app lee los parámetros de temporada, decide si la opción «Horario de temporada» está disponible hoy, aplica el tope jornada + extras + horas adicionales y calcula las horas por compensar. Al crear, envía `esTemporada` y valida duplicados con la misma bandera.
 
 **Checklist:**
-- [ ] [B] Task 1: Crear tipo de horario de diciembre (columna, procedimientos y servicio)
-- [ ] [F] Task 1: Crear tipo de horario de diciembre (casilla, reglas y chip)
+- [ ] [F] Task 1: Tipo de temporada: bandera, parámetros, reglas y duplicados
 
-**Resp.:** Full-stack:
+**Resp.:** Front:
 
 ---
 
-### Subtarea 2: Chip de diciembre en aprobación de tipos
+### Subtarea 2: Rediseño del modal de creación
 
-**Descripción:** El Jefe Superior y el Jefe de Área ven, en Aprobaciones y en Consultar tipos, el chip cerrado «Diciembre · N h pendientes» en los tipos de diciembre, y las horas extras de esos tipos ya no incluyen las pendientes.
+**Descripción:** El modal «Tipo de horario» queda con Información, Tipo, resumen de horas pegado arriba al hacer scroll y Semana con los días en lista desplegable.
 
 **Checklist:**
-- [ ] [B] Task 2: Chip de diciembre en aprobación y consulta de tipos (consultas)
-- [ ] [F] Task 2: Chip de diciembre en aprobación y consulta de tipos (tarjetas)
+- [ ] [F] Task 2: Rediseño del modal de creación
 
-**Resp.:** Full-stack:
+**Resp.:** Front:
 
 ---
 
-### Subtarea 3: Asignar solo en semanas de diciembre
+### Subtarea 3: Chip de temporada en aprobación y consulta de tipos
 
-**Descripción:** Al asignar un tipo de diciembre, el selector solo acepta semanas de domingo a sábado con al menos un día en diciembre; una semana inválida muestra el aviso dentro del selector y apaga «Confirmar». El back rechaza esas semanas aunque lleguen por otra vía.
+**Descripción:** El Jefe Superior y el Jefe de Área ven el chip «Temporada · N h por compensar» con las horas del API, y las extras no incluyen esas horas.
 
 **Checklist:**
-- [ ] [B] Task 3: Asignación del tipo de diciembre solo en semanas de diciembre (procedimiento)
-- [ ] [F] Task 3: Asignación del tipo de diciembre solo en semanas de diciembre (selector)
+- [ ] [F] Task 3: Chip de temporada en aprobación y consulta de tipos
 
-**Resp.:** Full-stack:
+**Resp.:** Front:
 
 ---
 
-### Subtarea 4: Marcar pendiente por compensatorio
+### Subtarea 4: Asignación con el motivo del rechazo del API
 
-**Descripción:** En la malla que aprueba el Jefe Inmediato, cada empleado con tipo de diciembre muestra el chip con sus horas pendientes, y antes de aprobar aparece una confirmación que los nombra. Cuando la malla baja bien al CRM, cada uno queda registrado como «Pendiente por compensatorio», sin día de descanso generado; si falla, no queda marca.
+**Descripción:** Cuando el API rechaza una asignación de un tipo de temporada fuera de fechas, la app muestra el mensaje del API.
 
 **Checklist:**
-- [ ] [B] Task 4: Marca «Pendiente por compensatorio» al aprobar la malla (tabla y procedimiento)
-- [ ] [F] Task 4: Marca «Pendiente por compensatorio» al aprobar la malla (confirmación y chip)
+- [ ] [F] Task 4: Asignación con el motivo del rechazo del API
 
-**Resp.:** Full-stack:
+**Resp.:** Front:
 
 ---
 
-### Subtarea 5: Validación QA
+### Subtarea 5: Malla del Jefe Inmediato: chip y aviso de temporada
 
-**Descripción:** Verificar que todos los flujos funcionan después de la integración y que los tipos normales no cambian.
+**Descripción:** Cada empleado con tipo de temporada muestra el chip con sus horas por compensar, y antes de «Aprobar Malla» un aviso los nombra.
+
+**Checklist:**
+- [ ] [F] Task 5: Malla del Jefe Inmediato: chip y aviso de temporada
+
+**Resp.:** Front:
+
+---
+
+### Subtarea 6: Validación QA
+
+**Descripción:** Verificar que todos los flujos funcionan con el back de temporada y que los tipos normales no cambian.
 
 **Documento:** el contenido de `docs/requirements/MH-001/qa.md` (lo genera `/qa MH-001`).
